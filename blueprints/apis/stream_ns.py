@@ -60,9 +60,15 @@ class api_1_ListStreams(Resource):
 
                 streamURL = ""
                 if sysSettings.adaptiveStreaming is True:
-                    streamURL = "/live-adapt/" + channelQuery.channelLoc + ".m3u8"
+                    if channelQuery.record is True:
+                        streamURL = "/live-adapt-rec/" + channelQuery.channelLoc + ".m3u8"
+                    else:
+                        streamURL = "/live-adapt/" + channelQuery.channelLoc + ".m3u8"
                 else:
-                    streamURL = "/live/" + channelQuery.channelLoc + "/index.m3u8"
+                    if channelQuery.record is True:
+                        streamURL = "/live-rec/" + channelQuery.channelLoc + ".m3u8"
+                    else:
+                        streamURL = "/live/" + channelQuery.channelLoc + "/index.m3u8"
 
                 entry = {
                     "id": stream.id,

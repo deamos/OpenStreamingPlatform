@@ -294,15 +294,22 @@ class api_1_Streams(Resource):
         """
         sysSettings = cachedDbCalls.getSystemSettings()
         channelIDQuery = cachedDbCalls.getChannelIDFromLocation(channelEndpointID)
+        channelData = cachedDbCalls.getChannelByLoc(channelEndpointID)
 
         if channelIDQuery is not None:
             StreamQuery = cachedDbCalls.getChanneActiveStreams(channelIDQuery)
 
             results = []
             if sysSettings.adaptiveStreaming is True:
-                streamURL = "/live-adapt/" + channelEndpointID + ".m3u8"
+                if channelData.record is True:
+                    streamURL = "/live-adapt-rec/" + channelEndpointID + ".m3u8"
+                else:
+                    streamURL = "/live-adapt/" + channelEndpointID + ".m3u8"
             else:
-                streamURL = "/live/" + channelEndpointID + "/index.m3u8"
+                if channelData.record is True:
+                    streamURL = "/live-rec/" + channelEndpointID + ".m3u8"
+                else:
+                    streamURL = "/live/" + channelEndpointID + "/index.m3u8"
             for entry in StreamQuery:
                 results.append(
                     {

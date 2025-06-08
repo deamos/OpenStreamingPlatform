@@ -181,7 +181,14 @@ def view_page(loc):
 
         streamURL = f"/{streamType}/{requestedChannel.channelLoc}/index.m3u8"
         if sysSettings.adaptiveStreaming is True:
-            streamURL = f"/{streamType}-adapt/{requestedChannel.channelLoc}.m3u8"
+            if requestedChannel.record is True:
+                streamURL = f"/{streamType}-adapt-rec/{requestedChannel.channelLoc}.m3u8"
+            else:
+                streamURL = f"/{streamType}-adapt/{requestedChannel.channelLoc}.m3u8"
+        elif streamType == 'live' requestedChannel.record is True:
+            streamURL = f"/{streamType}-rec/{requestedChannel.channelLoc}.m3u8"
+        else:
+            streamURL = f"/{streamType}/{requestedChannel.channelLoc}.m3u8"
 
         isEmbedded = request.args.get("embedded")
 

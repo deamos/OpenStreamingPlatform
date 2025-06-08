@@ -567,9 +567,15 @@ def getLiveStreamURL(channel: list) -> str:
             streamURL = "/edge/" + channel.channelLoc + "/index.m3u8"
     else:
         if sysSettings.adaptiveStreaming is True:
-            streamURL = "/live-adapt/" + channel.channelLoc + ".m3u8"
+            if channel.record is True:
+                streamURL = "/live-adapt-rec/" + channel.channelLoc + ".m3u8"
+            else:
+                streamURL = "/live-adapt/" + channel.channelLoc + ".m3u8"
         else:
-            streamURL = "/live/" + channel.channelLoc + "/index.m3u8"
+            if channel.record is True:
+                streamURL = "/live-rec/" + channel.channelLoc + ".m3u8"
+            else:
+                streamURL = "/live/" + channel.channelLoc + "/index.m3u8"
     return streamURL
 
 

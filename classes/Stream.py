@@ -59,9 +59,15 @@ class Stream(db.Model):
         sysSettings = cachedDbCalls.getSystemSettings()
         streamURL = ""
         if sysSettings.adaptiveStreaming is True:
-            streamURL = "/live-adapt/" + self.channel.channelLoc + ".m3u8"
+            if self.channel.record is True:
+                streamURL = "/live-adapt-rec/" + self.channel.channelLoc + ".m3u8"
+            else:
+                streamURL = "/live-adapt/" + self.channel.channelLoc + ".m3u8"
         else:
-            streamURL = "/live/" + self.channel.channelLoc + "/index.m3u8"
+            if self.channel.record is True:
+                streamURL = "/live-rec/" + self.channel.channelLoc + ".m3u8"
+            else:
+                streamURL = "/live/" + self.channel.channelLoc + "/index.m3u8"
         return {
             "id": self.id,
             "uuid": self.uuid,
