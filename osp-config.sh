@@ -357,16 +357,15 @@ install_nginx_core() {
   echo 80 | dialog --title "Installing Nginx-Core" --gauge "Creating OSP Video Directories" 10 70 0
   sudo mkdir -p "$web_root" >> $OSPLOG 2>&1
   sudo mkdir -p "$web_root/live" >> $OSPLOG 2>&1
+  sudo mkdir -p "$web_root/live-rec" >> $OSPLOG 2>&1
   sudo mkdir -p "$web_root/videos" >> $OSPLOG 2>&1
   sudo mkdir -p "$web_root/live-adapt" >> $OSPLOG 2>&1
   sudo mkdir -p "$web_root/stream-thumb" >> $OSPLOG 2>&1
   sudo mkdir -p "$web_root/keys" >> $OSPLOG 2>&1
+  sudo mkdir -p "$web_root/keys-red" >> $OSPLOG 2>&1
   sudo mkdir -p "$web_root/keys-adapt" >> $OSPLOG 2>&1
   sudo mkdir -p "$web_root/pending" >> $OSPLOG 2>&1
   sudo mkdir -p "$web_root/ingest" >> $OSPLOG 2>&1
-
-  sudo ln -s "$web_root/live" "$web_root/live-rec" >> $OSPLOG 2>&1
-  sudo ln -s "$web_root/keys" "$web_root/keys-rec" >> $OSPLOG 2>&1
 
   s3DriveMount=$(mount | grep -iE "/var/www/videos" | grep s3fs | wc -l)
   if test $s3DriveMount -eq 0
@@ -644,17 +643,17 @@ install_osp() {
   echo 60 | dialog --title "Installing OSP" --gauge "Creating OSP Video Directories" 10 70 0
   sudo mkdir -p "$web_root" >> $OSPLOG 2>&1
   sudo mkdir -p "$web_root/live" >> $OSPLOG 2>&1
+  sudo mkdir -p "$web_root/live-rec" >> $OSPLOG 2>&1
   sudo mkdir -p "$web_root/videos" >> $OSPLOG 2>&1
   sudo mkdir -p "$web_root/images" >> $OSPLOG 2>&1
   sudo mkdir -p "$web_root/images/stickers" >> $OSPLOG 2>&1
   sudo mkdir -p "$web_root/live-adapt" >> $OSPLOG 2>&1
   sudo mkdir -p "$web_root/stream-thumb" >> $OSPLOG 2>&1
   sudo mkdir -p "$web_root/keys" >> $OSPLOG 2>&1
+  sudo mkdir -p "$web_root/keys-rec" >> $OSPLOG 2>&1
   sudo mkdir -p "$web_root/keys-adapt" >> $OSPLOG 2>&1
   sudo mkdir -p "$web_root/pending" >> $OSPLOG 2>&1
   sudo mkdir -p "$web_root/ingest" >> $OSPLOG 2>&1
-  sudo ln -s "$web_root/live" "$web_root/live-rec" >> $OSPLOG 2>&1
-  sudo ln -s "$web_root/keys" "$web_root/keys-rec" >> $OSPLOG 2>&1
 
   s3DriveMount=$(mount | grep -iE "/var/www/videos" | grep s3fs | wc -l)
   if test $s3DriveMount -eq 0
