@@ -840,6 +840,27 @@ def processStreamVideo(path: str, channelLoc: str) -> bool:
     inputPath = globalvars.videoRoot + "pending/" + path
     destinationPath = f"{globalvars.videoRoot}videos/{channelLoc}/{path.replace('flv', 'mp4')}"
 
+    #subprocess.call(
+    #    [
+    #        "/usr/bin/ffmpeg",
+    #        "-hwaccel",
+    #        "auto",
+    #        "-y",
+    #        "-i",
+    #        inputPath,
+    #        "-c:v",
+    #        "libx264",
+    #        "-preset",
+     #       "veryfast",
+     #       "-crf",
+     #       "22",
+     #       "-c:a",
+     #       "aac",
+     ##       "-movflags",
+     #       "+faststart",
+     #       destinationPath,
+     #   ]
+    #)
     subprocess.call(
         [
             "/usr/bin/ffmpeg",
@@ -849,13 +870,9 @@ def processStreamVideo(path: str, channelLoc: str) -> bool:
             "-i",
             inputPath,
             "-c:v",
-            "libx264",
-            "-preset",
-            "veryfast",
-            "-crf",
-            "22",
+            "copy",
             "-c:a",
-            "aac",
+            "copy",
             "-movflags",
             "+faststart",
             destinationPath,
