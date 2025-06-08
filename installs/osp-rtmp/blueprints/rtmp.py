@@ -58,12 +58,27 @@ def user_auth_check():
             channelLocation = stage2Response["results"]["channelLoc"]
 
             adaptiveState = stage2Response["results"]["adaptive"]
+            enableRecording = False
+
+            # Execute Video Recording Start Check
+            recStartRequest = requests.post(
+                globalvars.apiLocation + "/apiv1/rtmp/reccheck", data={"name": key}
+            )
+            if recStartRequest.status_code == 200:
+                recStartResponse = recStartRequest.json()
+                if recStartResponse["results"]["success"] is True:
+                    enableRecording = True
+
             if adaptiveState is True:
-                inputLocation = (
-                    "rtmp://127.0.0.1:1935/stream-data-adapt/" + channelLocation
-                )
+                if enableRecording is True:
+                    inputLocation = "rtmp://127.0.0.1:1935/stream-data-adapt-rec/" + channelLocation
+                else:
+                    inputLocation = "rtmp://127.0.0.1:1935/stream-data-adapt/" + channelLocation
             else:
-                inputLocation = "rtmp://127.0.0.1:1935/stream-data/" + channelLocation
+                if enableRecording is True:
+                    inputLocation = "rtmp://127.0.0.1:1935/stream-data-rec/" + channelLocation
+                else:
+                    inputLocation = "rtmp://127.0.0.1:1935/stream-data/" + channelLocation
 
             # Validate OSP's System Settings
             sysSettingsRequest = requests.get(globalvars.apiLocation + "/apiv1/server")
