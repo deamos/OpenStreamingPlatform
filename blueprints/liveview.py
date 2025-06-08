@@ -186,9 +186,9 @@ def view_page(loc):
             else:
                 streamURL = f"/{streamType}-adapt/{requestedChannel.channelLoc}.m3u8"
         elif streamType == 'live' and requestedChannel.record is True:
-            streamURL = f"/{streamType}-rec/{requestedChannel.channelLoc}.m3u8"
+            streamURL = f"/{streamType}-rec/index.m3u8"
         else:
-            streamURL = f"/{streamType}/{requestedChannel.channelLoc}.m3u8"
+            streamURL = f"/{streamType}/index.m3u8"
 
         isEmbedded = request.args.get("embedded")
 
