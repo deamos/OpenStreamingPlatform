@@ -357,6 +357,7 @@ install_nginx_core() {
   echo 80 | dialog --title "Installing Nginx-Core" --gauge "Creating OSP Video Directories" 10 70 0
   sudo mkdir -p "$web_root" >> $OSPLOG 2>&1
   sudo mkdir -p "$web_root/live" >> $OSPLOG 2>&1
+  sudo mkdir -p "$web_root/live-rec" >> $OSPLOG 2>&1
   sudo mkdir -p "$web_root/videos" >> $OSPLOG 2>&1
   sudo mkdir -p "$web_root/live-adapt" >> $OSPLOG 2>&1
   sudo mkdir -p "$web_root/stream-thumb" >> $OSPLOG 2>&1
@@ -526,6 +527,7 @@ install_osp_edge () {
   # Create HLS directory
   sudo mkdir -p /var/www >> $OSPLOG 2>&1
   sudo mkdir -p /var/www/live >> $OSPLOG 2>&1
+  sudo mkdir -p /var/www/live-rec >> $OSPLOG 2>&1
   sudo mkdir -p /var/www/live-adapt >> $OSPLOG 2>&1
 
   sudo chown -R www-data:www-data /var/www >> $OSPLOG 2>&1
