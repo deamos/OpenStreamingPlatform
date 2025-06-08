@@ -185,7 +185,7 @@ def view_page(loc):
                 streamURL = f"/{streamType}-adapt-rec/{requestedChannel.channelLoc}.m3u8"
             else:
                 streamURL = f"/{streamType}-adapt/{requestedChannel.channelLoc}.m3u8"
-        elif streamType == 'live' requestedChannel.record is True:
+        elif streamType == 'live' and requestedChannel.record is True:
             streamURL = f"/{streamType}-rec/{requestedChannel.channelLoc}.m3u8"
         else:
             streamURL = f"/{streamType}/{requestedChannel.channelLoc}.m3u8"
