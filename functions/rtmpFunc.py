@@ -285,10 +285,10 @@ def rtmp_stage2_user_auth_check(channelLoc: str, ipaddress: str, authorizedRTMP:
         return returnMessage
 
 
-def rtmp_record_auth_check(channelLoc: str) -> dict:
+def rtmp_record_auth_check(streamKey: str) -> dict:
 
     sysSettings = cachedDbCalls.getSystemSettings()
-    channelRequest = cachedDbCalls.getChannelByLoc(channelLoc)
+    channelRequest = cachedDbCalls.getChannelByStreamKey(streamKey)
     currentTime = datetime.datetime.utcnow()
 
     if channelRequest is not None:
@@ -376,7 +376,7 @@ def rtmp_record_auth_check(channelLoc: str) -> dict:
         "time": str(currentTime),
         "request": "RecordCheck",
         "success": False,
-        "channelLoc": channelLoc,
+        "key": streamKey[:4],
         "ipAddress": None,
         "message": "Failed - No Channel Exists",
     }

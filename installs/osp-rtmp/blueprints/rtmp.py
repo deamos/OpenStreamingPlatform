@@ -24,15 +24,36 @@ def streamkey_check():
         if stage1Response["results"]["success"] is True:
             channelLocation = stage1Response["results"]["channelLoc"]
 
+            enableRecording = False
+
+            # Execute Video Recording Start Check
+            recStartRequest = requests.post(
+                globalvars.apiLocation + "/apiv1/rtmp/reccheck", data={"name": key}
+            )
+            if recStartRequest.status_code == 200:
+                recStartResponse = recStartRequest.json()
+                if recStartResponse["results"]["success"] is True:
+                    enableRecording = True
+
             # Redirect based on API Response of Stream Type and Expected Stage 2 Handoff
             if stage1Response["results"]["type"] == "adaptive":
-                return redirect(
-                    "rtmp://127.0.0.1/stream-data-adapt/" + channelLocation, code=302
-                )
+                if enableRecording is True:
+                    return redirect(
+                        "rtmp://127.0.0.1/stream-data-adapt-rec/" + channelLocation, code=302
+                    )
+                else:
+                    return redirect(
+                        "rtmp://127.0.0.1/stream-data-adapt/" + channelLocation, code=302
+                    )
             else:
-                return redirect(
-                    "rtmp://127.0.0.1/stream-data/" + channelLocation, code=302
-                )
+                if enableRecording is True:
+                    return redirect(
+                        "rtmp://127.0.0.1/stream-data-rec/" + channelLocation, code=302
+                    )
+                else:
+                    return redirect(
+                        "rtmp://127.0.0.1/stream-data/" + channelLocation, code=302
+                    )
         else:
             returnMessage = stage1Response
             print(returnMessage)
