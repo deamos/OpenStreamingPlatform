@@ -2448,3 +2448,62 @@ select:focus {
   color: var(--accent-hover) !important;
 }
 
+/* Responsive Grid Layouts for OSP Panels to eliminate dead space */
+.itemList {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)) !important;
+  gap: 24px 20px !important;
+  padding: 0 !important;
+  list-style-type: none !important;
+  width: 100% !important;
+}
+
+/* Clear any bootstrap flex element overrides */
+.itemList::after {
+  display: none !important;
+}
+
+/* Specific columns for smaller channel/topic list items */
+#channelList.itemList,
+#topicList.itemList {
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)) !important;
+}
+
+/* Specific columns for streamer/user avatars */
+#streamerList.itemList,
+#userList.itemList {
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)) !important;
+}
+
+/* Ensure cards stretch to fill the grid cells */
+.itemList .streamCard,
+.itemList .channelCard,
+.itemList .topicCard,
+.itemList .streamer-avatar {
+  width: 100% !important;
+  margin: 0 !important;
+}
+
+/* Ensure responsive image scaling in grid */
+.itemList .streamCard .streamCard-thumb {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 16 / 9 !important;
+}
+
+.itemList .channelCard .channelImg img,
+.itemList .topicCard .topicImg img {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 1 / 1 !important;
+  border-radius: var(--corner-radius);
+}
+
+.itemList .streamer-avatar img {
+  width: 72px !important;
+  height: 72px !important;
+  margin: 0 auto !important;
+  display: block !important;
+}
+
+
