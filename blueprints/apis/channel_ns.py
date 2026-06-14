@@ -668,10 +668,33 @@ class api_1_SearchChannels(Resource):
         args = channelSearchPost.parse_args()
         finalArray = []
         if "term" in args:
+            is_admin = False
+            requester_user_id = None
+
+            if "X-API-KEY" in request.headers:
+                requestAPIKey = apikey.apikey.query.filter_by(
+                    key=request.headers["X-API-KEY"]
+                ).first()
+                if requestAPIKey is not None and requestAPIKey.isValid():
+                    requester_user_id = requestAPIKey.userID
+                    userQuery = Sec.User.query.filter_by(id=int(requester_user_id)).first()
+                    if userQuery is not None and userQuery.has_role("Admin"):
+                        is_admin = True
+            else:
+                from flask_security import current_user
+                if current_user.is_authenticated:
+                    requester_user_id = current_user.id
+                    if current_user.has_role("Admin"):
+                        is_admin = True
+
             returnArray = cachedDbCalls.searchChannels(args["term"])
             for chan in returnArray:
-                newChanObj = [chan.id, chan.channelName, chan.channelLoc, chan.imageLocation, chan.channelBannerLocation]
-                finalArray.append(newChanObj)
+                if not chan.private or (
+                    requester_user_id is not None
+                    and (requester_user_id == chan.owningUser or is_admin)
+                ):
+                    newChanObj = [chan.id, chan.channelName, chan.channelLoc, chan.imageLocation, chan.channelBannerLocation]
+                    finalArray.append(newChanObj)
             return {"results": finalArray}
         else:
             return {"results": {"message": "Request Error"}}, 400

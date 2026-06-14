@@ -338,7 +338,7 @@ ask_input() {
 create_web_dirs() {
   local dirs=(live videos images images/stickers live-adapt stream-thumb keys keys-adapt pending ingest)
   for d in "${dirs[@]}"; do
-    sudo mkdir -p "$web_root/$d"
+    sudo mkdir -p "$web_root/$d" || true
   done >> "$OSPLOG" 2>&1
 }
 
@@ -536,14 +536,14 @@ install_nginx_core() {
 
   # Create web directories
   log_step "Creating video directories..."
-  sudo mkdir -p "$web_root" >> "$OSPLOG" 2>&1
+  sudo mkdir -p "$web_root" >> "$OSPLOG" 2>&1 || true
   create_web_dirs
 
   local s3DriveMount
   s3DriveMount=$(mount | grep -iE "/var/www/videos" | grep s3fs | wc -l || true)
   if [[ "$s3DriveMount" -eq 0 ]]; then
     log_step "Setting directory ownership..."
-    log_exec sudo chown -R "$http_user:$http_user" "$web_root"
+    log_exec sudo chown -R "$http_user:$http_user" "$web_root" || true
   fi
 
   # Start Nginx
@@ -676,9 +676,9 @@ install_osp_edge() {
   sudo mkdir -p /opt/osp-edge/rtmpsocket >> "$OSPLOG" 2>&1
   sudo chown -R www-data:www-data /opt/osp-edge/rtmpsocket >> "$OSPLOG" 2>&1
 
-  sudo mkdir -p /var/www/live >> "$OSPLOG" 2>&1
-  sudo mkdir -p /var/www/live-adapt >> "$OSPLOG" 2>&1
-  sudo chown -R www-data:www-data /var/www >> "$OSPLOG" 2>&1
+  sudo mkdir -p /var/www/live >> "$OSPLOG" 2>&1 || true
+  sudo mkdir -p /var/www/live-adapt >> "$OSPLOG" 2>&1 || true
+  sudo chown -R www-data:www-data /var/www >> "$OSPLOG" 2>&1 || true
 
   run_with_spinner "Restarting Nginx Core..." sudo systemctl restart nginx-osp.service
 }
@@ -794,13 +794,13 @@ install_osp() {
 
   # Create web directories
   log_step "Creating video directories..."
-  sudo mkdir -p "$web_root" >> "$OSPLOG" 2>&1
+  sudo mkdir -p "$web_root" >> "$OSPLOG" 2>&1 || true
   create_web_dirs
 
   local s3DriveMount
   s3DriveMount=$(mount | grep -iE "/var/www/videos" | grep s3fs | wc -l || true)
   if [[ "$s3DriveMount" -eq 0 ]]; then
-    log_exec sudo chown -R "$http_user:$http_user" "$web_root"
+    log_exec sudo chown -R "$http_user:$http_user" "$web_root" || true
   fi
 
   log_exec sudo chown -R "$http_user:$http_user" /opt/osp
