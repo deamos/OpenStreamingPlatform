@@ -84,7 +84,8 @@ def settings_channels_page():
                 Channel.Channel.chatFormat,
                 Channel.Channel.chatHistory,
                 Channel.Channel.hubEnabled,
-                Channel.Channel.hubNSFW
+                Channel.Channel.hubNSFW,
+                Channel.Channel.currentViewers
             )
             .all()
         )
