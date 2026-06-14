@@ -149,22 +149,34 @@
 {% for chan in viewStats %}
 <script>
     var ctx = document.getElementById('viewershipChart-{{chan}}').getContext('2d');
-    ctx.canvas.width = 1024;
-    ctx.canvas.height = 380;
+    
+    // Create gradient fill for Live Viewers (red)
+    var gradientLive = ctx.createLinearGradient(0, 0, 0, 320);
+    gradientLive.addColorStop(0, 'rgba(235, 4, 0, 0.35)');
+    gradientLive.addColorStop(1, 'rgba(235, 4, 0, 0.0)');
+
+    // Create gradient fill for Video Viewers (blue)
+    var gradientVideo = ctx.createLinearGradient(0, 0, 0, 320);
+    gradientVideo.addColorStop(0, 'rgba(33, 150, 243, 0.35)');
+    gradientVideo.addColorStop(1, 'rgba(33, 150, 243, 0.0)');
+
     var chart = new Chart(ctx, {
-        // The type of chart we want to create
-        type: 'bar',
-
-        // The data for our dataset
+        type: 'line',
         data: {
-
             datasets: [{
                 label: "Live Viewers",
                 fill: true,
-                borderColor: 'rgb(255, 0, 0)',
-                backgroundColor: 'rgb(255, 0, 0)',
+                borderColor: '#eb0400',
+                backgroundColor: gradientLive,
+                pointBackgroundColor: '#eb0400',
+                pointBorderColor: '#ffffff',
+                pointHoverBackgroundColor: '#ffffff',
+                pointHoverBorderColor: '#eb0400',
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                borderWidth: 3,
                 spanGaps: true,
-                lineTension: 0,
+                lineTension: 0.4,
                 data:[
                     {% for entry in viewStats[chan]['live'] %}
                         {x:'{{entry['t']}}',y:{{entry['y']}}},
@@ -173,10 +185,17 @@
                 {
                 label: "Video Viewers",
                 fill: true,
-                borderColor: 'rgb(0, 0, 255)',
-                backgroundColor: 'rgb(0, 0, 255)',
+                borderColor: '#2196f3',
+                backgroundColor: gradientVideo,
+                pointBackgroundColor: '#2196f3',
+                pointBorderColor: '#ffffff',
+                pointHoverBackgroundColor: '#ffffff',
+                pointHoverBorderColor: '#2196f3',
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                borderWidth: 3,
                 spanGaps: true,
-                lineTension: 0,
+                lineTension: 0.4,
                 data:[
                     {% for entry in viewStats[chan]['recorded'] %}
                         {x:'{{entry['t']}}',y:{{entry['y']}}},
@@ -184,17 +203,60 @@
                 ]
             }]
         },
-
-        // Configuration options go here
         options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            legend: {
+                display: true,
+                labels: {
+                    fontColor: '#adadb8',
+                    fontFamily: "'DM Sans', sans-serif",
+                    fontSize: 12,
+                    boxWidth: 12
+                }
+            },
+            tooltips: {
+                mode: 'index',
+                intersect: false,
+                backgroundColor: '#1f1f23',
+                titleFontColor: '#efeff1',
+                bodyFontColor: '#adadb8',
+                borderColor: '#38383d',
+                borderWidth: 1,
+                cornerRadius: 6,
+                padding: 10
+            },
             scales: {
                 xAxes: [{
                     type: 'time',
                     time: {
                         parser: 'YYYY-MM-DD',
-                        unit: 'day'
+                        unit: 'day',
+                        displayFormats: {
+                            day: 'MMM D'
+                        }
+                    },
+                    gridLines: {
+                        color: 'rgba(255, 255, 255, 0.05)',
+                        zeroLineColor: 'rgba(255, 255, 255, 0.1)'
+                    },
+                    ticks: {
+                        fontColor: '#adadb8',
+                        fontFamily: "'DM Sans', sans-serif"
                     }
                 }],
+                yAxes: [{
+                    gridLines: {
+                        color: 'rgba(255, 255, 255, 0.05)',
+                        zeroLineColor: 'rgba(255, 255, 255, 0.1)'
+                    },
+                    ticks: {
+                        beginAtZero: true,
+                        fontColor: '#adadb8',
+                        fontFamily: "'DM Sans', sans-serif",
+                        precision: 0
+                    }
+                }]
             }
         }
     });

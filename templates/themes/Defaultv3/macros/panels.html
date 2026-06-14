@@ -1290,7 +1290,133 @@
 
 {% macro user_channel_settings_chart(channel) %}
 <div id="statWindow-{{channel.id}}" style="display:block;">
-    <canvas id="viewershipChart-{{channel.id}}" width="400" height="400" style="background-color:var(--box2-background);"></canvas>
+    <!-- KPI Stat Grid -->
+    <div class="dashboard-kpi-grid">
+        <!-- Card 1: Total Views -->
+        <div class="kpi-card">
+            <div class="kpi-icon views-color">
+                <i class="fas fa-eye"></i>
+            </div>
+            <div class="kpi-content">
+                <div class="kpi-label">Total Views</div>
+                <div class="kpi-value">{{ channel.views if channel.views is not none else 0 }}</div>
+            </div>
+        </div>
+
+        <!-- Card 2: Subscribers -->
+        <div class="kpi-card">
+            <div class="kpi-icon subs-color">
+                <i class="fas fa-star"></i>
+            </div>
+            <div class="kpi-content">
+                <div class="kpi-label">Subscribers</div>
+                <div class="kpi-value">{{ channel.id | get_channelSubCount }}</div>
+            </div>
+        </div>
+
+        <!-- Card 3: Total Content -->
+        <div class="kpi-card">
+            <div class="kpi-icon videos-color">
+                <i class="fas fa-film"></i>
+            </div>
+            <div class="kpi-content">
+                <div class="kpi-label">Total Content</div>
+                <div class="kpi-value">{{ (channel.id | get_channelContent) | length }}</div>
+            </div>
+        </div>
+
+        <!-- Card 4: Current Viewers -->
+        <div class="kpi-card">
+            <div class="kpi-icon live-color">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="kpi-content">
+                <div class="kpi-label">Live Viewers</div>
+                <div class="kpi-value">{{ channel.currentViewers if channel.currentViewers is not none else 0 }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Viewership Trend Chart -->
+    <div class="dashboard-chart-container">
+        <div class="dashboard-section-header">
+            <i class="fas fa-chart-line text-primary"></i> Viewership History
+        </div>
+        <div style="position: relative; height: 380px; width: 100%;">
+            <canvas id="viewershipChart-{{channel.id}}"></canvas>
+        </div>
+    </div>
+
+    <!-- Top Videos Leaderboard -->
+    <div class="dashboard-leaderboard mb-4">
+        <div class="dashboard-section-header">
+            <i class="fas fa-trophy text-warning"></i> Top Performing Content
+        </div>
+        {% set topContentList = (channel.id | get_channelContent) | sort(attribute='views', reverse=True) %}
+        {% if topContentList %}
+            <div class="table-responsive">
+                <table class="table top-content-table align-middle">
+                    <thead>
+                        <tr>
+                            <th style="width: 120px;">Thumbnail</th>
+                            <th>Title</th>
+                            <th style="width: 100px;">Type</th>
+                            <th style="width: 100px;">Views</th>
+                            <th style="width: 100px;">Upvotes</th>
+                            <th style="width: 100px;">Comments</th>
+                            <th style="width: 120px;">Upload Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in topContentList[:5] %}
+                            <tr>
+                                <td>
+                                    <div class="position-relative" style="width: 100px;">
+                                        <img class="img-fluid rounded border border-secondary lazy" 
+                                             src="/static/img/video-placeholder.jpg" 
+                                             data-src="/videos/{{item.thumbnailLocation}}" 
+                                             onerror="this.src='/static/img/video-placeholder.jpg';"
+                                             style="height: 56px; width: 100px; object-fit: cover;">
+                                    </div>
+                                </td>
+                                <td>
+                                    {% if item.type == 'video' %}
+                                        <a class="leaderboard-title fw-bold text-white text-decoration-none" href="/play/{{item.id}}">{{item.title}}</a>
+                                    {% else %}
+                                        <a class="leaderboard-title fw-bold text-white text-decoration-none" href="/clip/{{item.id}}">{{item.title}}</a>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if item.type == 'video' %}
+                                        <span class="badge bg-success"><i class="fas fa-video me-1"></i>Video</span>
+                                    {% else %}
+                                        <span class="badge bg-purple" style="background-color: var(--theme-purple, #6f42c1);"><i class="fas fa-cut me-1"></i>Clip</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="fw-bold">{{item.views}}</span>
+                                </td>
+                                <td>
+                                    <span><i class="far fa-thumbs-up text-muted me-1"></i>{% if item.type == 'video' %}{{item.id|get_Video_Upvotes}}{% else %}{{item.id|get_Clip_Upvotes}}{% endif %}</span>
+                                </td>
+                                <td>
+                                    <span><i class="far fa-comment-alt text-muted me-1"></i>{% if item.type == 'video' %}{{item.id|get_Video_Comments}}{% else %}-{% endif %}</span>
+                                </td>
+                                <td class="text-nowrap" style="font-size: 0.85rem; color: var(--font-color-secondary);">
+                                    {{item.date|normalize_date}}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-4 text-muted">
+                <i class="fas fa-video-slash fa-2x mb-2"></i>
+                <p class="mb-0">No videos or clips uploaded yet.</p>
+            </div>
+        {% endif %}
+    </div>
 </div>
 {% endmacro %}
 
