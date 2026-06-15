@@ -51,7 +51,7 @@
             var conn_options = {
                 'sync disconnect on unload': true
             };
-            var socket = io();
+            var socket = io({ transports: ['websocket'] });
             var showpartjoin = '{{channel.showChatJoinLeaveNotification}}';
             var bannedMessages = '{{bannedMessages|tojson}}';
             var chatHistory = '{{channel.chatHistory}}';

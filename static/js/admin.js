@@ -131,7 +131,7 @@ $(document).on("change", "#oAuthPreset", function () {
 
 // SocketIO Config
 var conn_options = {'sync disconnect on unload':true};
-var socket = io();
+var socket = io({ transports: ['websocket'] });
 
 // Establish Intervals
 setInterval(function() {

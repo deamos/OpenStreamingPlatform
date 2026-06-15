@@ -1,6 +1,6 @@
 // Socket.IO Connection
 var conn_options = {'sync disconnect on unload':true};
-var socket = io();
+var socket = io({ transports: ['websocket'] });
 
 var easymdeClipEditor = new EasyMDE({ autoDownloadFontAwesome: false, spellChecker: false, element: document.getElementById("description")});
 

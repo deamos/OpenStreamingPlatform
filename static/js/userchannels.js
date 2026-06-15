@@ -1,6 +1,6 @@
 // User Channels Setup
 var conn_options = {'sync disconnect on unload':true};
-var socket = io();
+var socket = io({ transports: ['websocket'] });
 
 Dropzone.autoDiscover = false;
 

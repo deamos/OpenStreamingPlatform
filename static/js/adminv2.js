@@ -1,6 +1,6 @@
 // Socket.IO Connection
 var conn_options = {'sync disconnect on unload':true};
-var socket = io();
+var socket = io({ transports: ['websocket'] });
 
 // Admin Page Viewer Chart
 var ctx = document.getElementById('viewershipChart').getContext('2d');
