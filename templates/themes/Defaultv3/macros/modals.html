@@ -1221,7 +1221,7 @@
 <div class="modal fade" id="moveModal" tabindex="-1" role="dialog" aria-labelledby="moveModalTitle" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered" role="document">
     <div class="modal-content">
-      <form action="/play/{{video.id}}/move" method="post">
+      <form action="/play/{{video.uuid or video.id | get_video_uuid}}/move" method="post">
         <div class="modal-body">
           <div class="float-end">
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -1275,7 +1275,7 @@
 <div class="modal fade" id="clipModal" tabindex="-1" role="dialog" aria-labelledby="clipModalTitle" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
     <div class="modal-content">
-      <form action="/play/{{video.id}}/clip" method="post">
+      <form action="/play/{{video.uuid or video.id | get_video_uuid}}/clip" method="post">
         <div class="modal-header">
           <h5 class="modal-title" id="clipModalTitle">Create a Video Clip</h5>
           <div class="float-end">
@@ -1432,7 +1432,7 @@
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
       </div>
-      <form action="/play/{{video.id}}/change" method="post">
+      <form action="/play/{{video.uuid or video.id | get_video_uuid}}/change" method="post">
         <div class="modal-body">
           <h5>Name of the Video:</h5>
           <input type="text" class="form-control boxShadow" value="{{video.channelName}}" name="newVidName" required>
@@ -1611,7 +1611,7 @@ tagify_videoTags.on('input', function(e) {
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
       </div>
-      <form action="/clip/{{clip.id}}/change" method="post">
+      <form action="/clip/{{clip.uuid or clip.id | get_clip_uuid}}/change" method="post">
         <div class="modal-body">
           <h5>Clip Name:</h5>
           <input type="text" class="form-control" value="{{clip.clipName}}" name="newVidName" required>
@@ -1768,7 +1768,7 @@ tagify_clipTags.on('input', function(e) {
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-primary" data-bs-dismiss="modal" onclick="clipplayer.pause();">Cancel</button>
-        <a href="/play/{{video.id}}/delete" class="btn btn-danger" onclick="showSpinner();">Delete</a>
+        <a href="/play/{{video.uuid or video.id | get_video_uuid}}/delete" class="btn btn-danger" onclick="showSpinner();">Delete</a>
       </div>
     </div>
   </div>
@@ -1813,7 +1813,7 @@ tagify_clipTags.on('input', function(e) {
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Cancel</button>
-        <a href="/clip/{{clip.id}}/delete" class="btn btn-danger" onclick="showSpinner();">Delete</a>
+        <a href="/clip/{{clip.uuid or clip.id | get_clip_uuid}}/delete" class="btn btn-danger" onclick="showSpinner();">Delete</a>
       </div>
     </div>
   </div>

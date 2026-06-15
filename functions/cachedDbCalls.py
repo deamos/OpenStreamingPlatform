@@ -692,10 +692,14 @@ def getAllVideo_View(channelID: int) -> list:
 
 
 @cache.memoize(timeout=60)
-def getVideo(videoID: int) -> list:
+def getVideo(videoID) -> list:
+    query = RecordedVideo.RecordedVideo.query
+    if isinstance(videoID, int) or (isinstance(videoID, str) and videoID.isdigit()):
+        query = query.filter_by(id=int(videoID))
+    else:
+        query = query.filter_by(uuid=str(videoID))
     return (
-        RecordedVideo.RecordedVideo.query.filter_by(id=videoID)
-        .with_entities(
+        query.with_entities(
             RecordedVideo.RecordedVideo.id,
             RecordedVideo.RecordedVideo.uuid,
             RecordedVideo.RecordedVideo.videoDate,
@@ -1046,8 +1050,11 @@ def searchVideos(term: str) -> list:
 
 # Clip Related DB Calls
 @cache.memoize(timeout=30)
-def getClipChannelID(clipID: int) -> Union[int, None]:
-    ClipQuery = RecordedVideo.Clips.query.filter_by(id=clipID).first()
+def getClipChannelID(clipID) -> Union[int, None]:
+    if isinstance(clipID, int) or (isinstance(clipID, str) and clipID.isdigit()):
+        ClipQuery = RecordedVideo.Clips.query.filter_by(id=int(clipID)).first()
+    else:
+        ClipQuery = RecordedVideo.Clips.query.filter_by(uuid=str(clipID)).first()
     if ClipQuery is None:
         return None
     return ClipQuery.channelID

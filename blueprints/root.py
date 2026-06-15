@@ -378,7 +378,7 @@ def vanityURL_username_link(username):
 def vanityURL_channel_link(vanityURL):
     channelQuery = Channel.Channel.query.filter_by(vanityURL=vanityURL).first()
     if channelQuery is not None:
-        return redirect(url_for("channel.channel_view_page", chanID=channelQuery.id))
+        return redirect(url_for("channel.channel_view_page", channelLoc=channelQuery.channelLoc))
     flash("Invalid Link URL", "error")
     return redirect(url_for("root.main_page"))
 

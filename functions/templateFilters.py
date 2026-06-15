@@ -58,6 +58,10 @@ def init(context):
     context.jinja_env.filters["formatSpace"] = formatSpace
     context.jinja_env.filters["uuid_to_username"] = uuid_to_username
     context.jinja_env.filters["format_keyType"] = format_keyType
+    context.jinja_env.filters["get_user_uuid"] = get_user_uuid
+    context.jinja_env.filters["get_topicUUID"] = get_topicUUID
+    context.jinja_env.filters["get_video_uuid"] = get_video_uuid
+    context.jinja_env.filters["get_clip_uuid"] = get_clip_uuid
     context.jinja_env.filters["get_channelLiveStatus"] = get_channelLiveStatus
     context.jinja_env.filters["get_channelPrivateStatus"] = get_channelPrivateStatus
     context.jinja_env.filters["get_channelName"] = get_channelName
@@ -323,6 +327,35 @@ def uuid_to_username(uuid: str) -> Union[str, None]:
     else:
         result = None
     return result
+
+
+def get_user_uuid(userID: int) -> Union[str, None]:
+    user = cachedDbCalls.getUser(userID)
+    if user is not None:
+        return user.uuid
+    return None
+
+
+def get_topicUUID(topicID: int) -> Union[str, None]:
+    topicID = int(topicID)
+    topicQuery = topics.topics.query.filter_by(id=topicID).first()
+    if topicQuery is not None:
+        return topicQuery.uuid
+    return None
+
+
+def get_video_uuid(videoID: int) -> Union[str, None]:
+    videoQuery = cachedDbCalls.getVideo(videoID)
+    if videoQuery is not None:
+        return videoQuery.uuid
+    return None
+
+
+def get_clip_uuid(clipID: int) -> Union[str, None]:
+    clipQuery = RecordedVideo.Clips.query.filter_by(id=clipID).first()
+    if clipQuery is not None:
+        return clipQuery.uuid
+    return None
 
 
 def get_webhookTrigger(webhookTrigger: str) -> str:
@@ -1084,6 +1117,7 @@ def get_channelContent(channelID: int) -> list:
         combined.append({
             'type': 'video',
             'id': v.id,
+            'uuid': v.uuid,
             'title': v.channelName,
             'thumbnailLocation': v.thumbnailLocation,
             'gifLocation': v.gifLocation,
@@ -1104,6 +1138,7 @@ def get_channelContent(channelID: int) -> list:
         combined.append({
             'type': 'clip',
             'id': c.id,
+            'uuid': c.uuid,
             'title': c.clipName,
             'thumbnailLocation': c.thumbnailLocation,
             'gifLocation': c.gifLocation,

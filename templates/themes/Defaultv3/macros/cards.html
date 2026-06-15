@@ -33,13 +33,13 @@
 
     <!-- Info section -->
     <div class="streamCard-info">
-        <a href="/streamer/{{ stream.linkedChannel | channeltoOwnerID }}" class="streamCard-avatar">
+        <a href="/streamer/{{ stream.linkedChannel | channeltoOwnerID | get_user_uuid }}/" class="streamCard-avatar">
             <img class="streamCard-avatar-img" src="/images/{{ stream.linkedChannel | channeltoOwnerID | get_pictureLocation }}" onerror="this.src='/static/img/user2.png';" alt="">
         </a>
         <div class="streamCard-meta">
             <a href="/view/{{ stream.linkedChannel | get_channelLocationFromID }}" class="streamCard-title" title="{{ stream.streamName }}">{{ stream.streamName }}</a>
-            <a href="/channel/{{ stream.linkedChannel }}" class="streamCard-channel" title="{{ stream.linkedChannel | get_channelName }}">{{ stream.linkedChannel | get_channelName }}</a>
-            <a href="/topic/{{ stream.topic }}" class="streamCard-topic" title="{{ stream.topic | get_topicName }}">{{ stream.topic | get_topicName }}</a>
+            <a href="/channel/{{ stream.linkedChannel | get_channelLocationFromID }}/" class="streamCard-channel" title="{{ stream.linkedChannel | get_channelName }}">{{ stream.linkedChannel | get_channelName }}</a>
+            <a href="/topic/{{ stream.topic | get_topicUUID }}/" class="streamCard-topic" title="{{ stream.topic | get_topicName }}">{{ stream.topic | get_topicName }}</a>
         </div>
     </div>
 
@@ -72,7 +72,7 @@
         <div class="streamCard-date">
             {{ core_ui.date_badge(video.videoDate) }}
         </div>
-        <a href="/play/{{ video.id }}">
+        <a href="/play/{{ video.uuid or video.id | get_video_uuid }}">
             <img class="streamCard-thumb lazy" 
                 src="/static/img/video-placeholder.jpg" 
                 data-src="/videos/{{ video.thumbnailLocation }}" 
@@ -83,13 +83,13 @@
 
     <!-- Info section -->
     <div class="streamCard-info">
-        <a href="/streamer/{{ video.owningUser }}" class="streamCard-avatar">
+        <a href="/streamer/{{ video.owningUser | get_user_uuid }}/" class="streamCard-avatar">
             <img class="streamCard-avatar-img" src="/images/{{ video.owningUser | get_pictureLocation }}" onerror="this.src='/static/img/user2.png';" alt="">
         </a>
         <div class="streamCard-meta">
-            <a href="/play/{{ video.id }}" class="streamCard-title" title="{{ video.channelName }}">{{ video.channelName }}</a>
-            <a href="/channel/{{ video.channelID }}" class="streamCard-channel" title="{{ video.channelID | get_channelName }}">{{ video.channelID | get_channelName }}</a>
-            <a href="/topic/{{ video.topic }}" class="streamCard-topic" title="{{ video.topic | get_topicName }}">{{ video.topic | get_topicName }}</a>
+            <a href="/play/{{ video.uuid or video.id | get_video_uuid }}" class="streamCard-title" title="{{ video.channelName }}">{{ video.channelName }}</a>
+            <a href="/channel/{{ video.channelID | get_channelLocationFromID }}/" class="streamCard-channel" title="{{ video.channelID | get_channelName }}">{{ video.channelID | get_channelName }}</a>
+            <a href="/topic/{{ video.topic | get_topicUUID }}/" class="streamCard-topic" title="{{ video.topic | get_topicName }}">{{ video.topic | get_topicName }}</a>
         </div>
     </div>
 
@@ -123,7 +123,7 @@
         <div class="streamCard-date">
             {{ core_ui.date_badge(clip.clipDate) }}
         </div>
-        <a href="/clip/{{ clip.id }}">
+        <a href="/clip/{{ clip.uuid or clip.id | get_clip_uuid }}">
             <img class="streamCard-thumb lazy" 
                 src="/static/img/video-placeholder.jpg" 
                 data-src="/videos/{{ clip.thumbnailLocation }}" 
@@ -134,13 +134,13 @@
 
     <!-- Info section -->
     <div class="streamCard-info">
-        <a href="/streamer/{{ clip.owningUser }}" class="streamCard-avatar">
+        <a href="/streamer/{{ clip.owningUser | get_user_uuid }}/" class="streamCard-avatar">
             <img class="streamCard-avatar-img" src="/images/{{ clip.owningUser | get_pictureLocation }}" onerror="this.src='/static/img/user2.png';" alt="">
         </a>
         <div class="streamCard-meta">
-            <a href="/clip/{{ clip.id }}" class="streamCard-title" title="{{ clip.clipName }}">{{ clip.clipName }}</a>
-            <a href="/channel/{{ clip.channelID }}" class="streamCard-channel" title="{{ clip.channelID | get_channelName }}">{{ clip.channelID | get_channelName }}</a>
-            <a href="/topic/{{ clip.topic }}" class="streamCard-topic" title="{{ clip.topic | get_topicName }}">{{ clip.topic | get_topicName }}</a>
+            <a href="/clip/{{ clip.uuid or clip.id | get_clip_uuid }}" class="streamCard-title" title="{{ clip.clipName }}">{{ clip.clipName }}</a>
+            <a href="/channel/{{ clip.channelID | get_channelLocationFromID }}/" class="streamCard-channel" title="{{ clip.channelID | get_channelName }}">{{ clip.channelID | get_channelName }}</a>
+            <a href="/topic/{{ clip.topic | get_topicUUID }}/" class="streamCard-topic" title="{{ clip.topic | get_topicName }}">{{ clip.topic | get_topicName }}</a>
         </div>
     </div>
 
@@ -155,20 +155,20 @@
 
 {% macro topic_card(topic) %}
 <li class="topicCard item">
-    <a href="/topic/{{ topic.id }}/" class="topicCard-link">
+    <a href="/topic/{{ topic.uuid or topic.id | get_topicUUID }}/" class="topicCard-link">
         <div class="topicImg">
             <img class="lazy" src="/images/{{ topic.iconClass }}" onerror="this.src='/static/img/video-placeholder.jpg';" alt="{{ topic.name }}">
         </div>
     </a>
     <div class="topicName">
-        <a href="/topic/{{ topic.id }}/" title="{{ topic.name }}">{{ topic.name | limit_title20 }}</a>
+        <a href="/topic/{{ topic.uuid or topic.id | get_topicUUID }}/" title="{{ topic.name }}">{{ topic.name | limit_title20 }}</a>
     </div>
 </li>
 {% endmacro %}
 
 {% macro streamer_card(streamerInfo) %}
 <li class="streamer-avatar">
-    <a href="/streamer/{{ streamerInfo.id }}" class="streamer-avatar-link">
+    <a href="/streamer/{{ streamerInfo.uuid or streamerInfo.id | get_user_uuid }}/" class="streamer-avatar-link">
         <img src="/images/{{ streamerInfo.pictureLocation }}" onerror="this.src='/static/img/user2.png';" alt="{{ streamerInfo.username }}">
         <div class="username">{{ streamerInfo.username | limit_string14 }}</div>
     </a>
@@ -204,7 +204,7 @@
             {% endif %}
             {{ core_ui.views_badge(channelData.views) }}
         </div>
-        <a href="/channel/{{ channelData.id }}/">
+        <a href="/channel/{{ channelData.channelLoc or channelData.id | get_channelLocationFromID }}/">
             <div class="channelImg">
                 <img class="lazy" src="/images/{{ channelData.imageLocation }}" onerror="this.src='/static/img/video-placeholder.jpg';" alt="{{ channelData.channelName }}">
             </div>
@@ -213,8 +213,8 @@
 
     <!-- Channel info -->
     <div class="channelCard-info">
-        <a href="/channel/{{ channelData.id }}/" class="channelName" title="{{ channelData.channelName }}">{{ channelData.channelName | limit_title20 }}</a>
-        <a href="/streamer/{{ channelData.owningUser }}/" class="channelOwner">{{ channelData.owningUser | get_userName | limit_title20 }}</a>
+        <a href="/channel/{{ channelData.channelLoc or channelData.id | get_channelLocationFromID }}/" class="channelName" title="{{ channelData.channelName }}">{{ channelData.channelName | limit_title20 }}</a>
+        <a href="/streamer/{{ channelData.owningUser | get_user_uuid }}/" class="channelOwner">{{ channelData.owningUser | get_userName | limit_title20 }}</a>
     </div>
 </li>
 {% endmacro %}
@@ -262,7 +262,7 @@
 <li id="video-{{video.id}}" class="channelVideoCard p-2 p-md-0 m-0 m-md-2">
     <div class="row">
         <div class="col-12">
-            <a class="btn btn-sm btn-dark boxShadow w-100" href="/play/{{video.id}}"><span id="vidName-{{video.id}}">{{video.channelName}}</span></a>
+            <a class="btn btn-sm btn-dark boxShadow w-100" href="/play/{{video.uuid or video.id | get_video_uuid}}"><span id="vidName-{{video.id}}">{{video.channelName}}</span></a>
         </div>
     </div>
     <div class="row">
@@ -340,7 +340,7 @@
 <li id="clip-{{clip.id}}" class="channelVideoCard p-2 p-md-0 m-0 m-md-2 {% if clip.parentVideo != None %} parentVideo-{{clip.parentVideo}} {% endif %}">
     <div class="row">
         <div class="col-12">
-            <a class="btn btn-sm btn-dark boxShadow w-100" href="/clip/{{clip.id}}">
+            <a class="btn btn-sm btn-dark boxShadow w-100" href="/clip/{{clip.uuid or clip.id | get_clip_uuid}}">
                 <span id="clipName-{{clip.id}}">{{clip.clipName}}</span>
             </a>
         </div>
@@ -431,7 +431,7 @@
     </td>
     <td class="align-middle">
         {% if item.type == 'video' %}
-            <a class="text-white fw-bold text-decoration-none" href="/play/{{item.id}}">
+            <a class="text-white fw-bold text-decoration-none" href="/play/{{item.uuid or item.id | get_video_uuid}}">
                 <span id="vidName-{{item.id}}">{{item.title}}</span>
             </a>
             <span id="vidTopic-{{item.id}}" class="d-none">{{item.topic}}</span>
@@ -439,7 +439,7 @@
             <span id="vidAllowComments-{{item.id}}" class="d-none">{{item.allowComments}}</span>
             <div class="d-none" id="video-{{item.id}}-tags">{{item.tags}}</div>
         {% else %}
-            <a class="text-white fw-bold text-decoration-none" href="/clip/{{item.id}}">
+            <a class="text-white fw-bold text-decoration-none" href="/clip/{{item.uuid or item.id | get_clip_uuid}}">
                 <span id="clipName-{{item.id}}">{{item.title}}</span>
             </a>
             <span id="clipDescription-{{item.id}}" class="d-none">{{item.description}}</span>

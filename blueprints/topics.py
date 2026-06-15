@@ -41,27 +41,37 @@ def topic_page():
     return render_template(themes.checkOverride("topics.html"), topicsList=topicsList)
 
 
-@topics_bp.route("/<topicID>/")
-def topic_view_page(topicID):
-    topicID = int(topicID)
-    streamsQuery = Stream.Stream.query.filter_by(active=True, topic=topicID).all()
-    recordedVideoQuery = RecordedVideo.RecordedVideo.query.filter_by(
-        topic=topicID, pending=False, published=True
-    ).all()
+@topics_bp.route("/<topicUUID>/")
+def topic_view_page(topicUUID):
+    if topicUUID.isdigit():
+        topicQuery = topics.topics.query.filter_by(id=int(topicUUID)).first()
+    else:
+        topicQuery = topics.topics.query.filter_by(uuid=str(topicUUID)).first()
 
-    # Sort Video to Show Newest First
-    recordedVideoQuery.sort(key=lambda x: x.videoDate, reverse=True)
+    if topicQuery is not None:
+        topicID = topicQuery.id
+        streamsQuery = Stream.Stream.query.filter_by(active=True, topic=topicID).all()
+        recordedVideoQuery = RecordedVideo.RecordedVideo.query.filter_by(
+            topic=topicID, pending=False, published=True
+        ).all()
 
-    clipsList = RecordedVideo.Clips.query.filter_by(
-        topic=topicID, published=True
-    ).all()
+        # Sort Video to Show Newest First
+        recordedVideoQuery.sort(key=lambda x: x.videoDate, reverse=True)
 
-    clipsList.sort(key=lambda x: x.views, reverse=True)
+        clipsList = RecordedVideo.Clips.query.filter_by(
+            topic=topicID, published=True
+        ).all()
 
-    return render_template(
-        themes.checkOverride("videoListView.html"),
-        openStreams=streamsQuery,
-        recordedVids=recordedVideoQuery,
-        clipsList=clipsList,
-        title="Topics - Videos",
-    )
+        clipsList.sort(key=lambda x: x.views, reverse=True)
+
+        return render_template(
+            themes.checkOverride("videoListView.html"),
+            openStreams=streamsQuery,
+            recordedVids=recordedVideoQuery,
+            clipsList=clipsList,
+            title="Topics - Videos",
+        )
+    else:
+        flash("No Such Topic", "error")
+        return redirect(url_for("root.main_page"))
+

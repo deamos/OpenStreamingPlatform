@@ -177,30 +177,39 @@ def vid_clip_page(videoID):
     clipDescription = str(request.form["clipDescription"])
 
     videoQuery = cachedDbCalls.getVideo(videoID)
-    if videoQuery.owningUser == current_user.id:
-        result = video_tasks.create_video_clip.delay(
-            videoID, clipStart, clipStop, clipName, clipDescription
-        )
-        flash("Clip Queued for Creation", "success")
+    if videoQuery is not None:
+        if videoQuery.owningUser == current_user.id:
+            result = video_tasks.create_video_clip.delay(
+                videoQuery.id, clipStart, clipStop, clipName, clipDescription
+            )
+            flash("Clip Queued for Creation", "success")
+        else:
+            flash("Current Video Owner is not current owner", "error")
+        return redirect(url_for(".view_vid_page", videoID=videoQuery.uuid))
     else:
-        flash("Current Video Owner is not current owner", "error")
-    return redirect(url_for(".view_vid_page", videoID=videoID))
+        flash("No Such Video", "error")
+        return redirect(url_for("root.main_page"))
 
 
 @play_bp.route("/<videoID>/move", methods=["POST"])
 @login_required
 def vid_move_page(videoID):
 
-    videoID = videoID
-    newChannel = int(request.form["moveToChannelID"])
+    videoQuery = cachedDbCalls.getVideo(videoID)
+    if videoQuery is not None:
+        newChannel = int(request.form["moveToChannelID"])
 
-    result = videoFunc.moveVideo(videoID, newChannel)
-    if result is True:
-        cache.delete_memoized(cachedDbCalls.getVideo, videoID)
-        flash("Video Moved to Another Channel", "success")
-        return redirect(url_for(".view_vid_page", videoID=videoID))
+        result = videoFunc.moveVideo(videoQuery.id, newChannel)
+        if result is True:
+            cache.delete_memoized(cachedDbCalls.getVideo, videoQuery.id)
+            cache.delete_memoized(cachedDbCalls.getVideo, videoQuery.uuid)
+            flash("Video Moved to Another Channel", "success")
+            return redirect(url_for(".view_vid_page", videoID=videoQuery.uuid))
+        else:
+            flash("Error Moving Video", "error")
+            return redirect(url_for("root.main_page"))
     else:
-        flash("Error Moving Video", "error")
+        flash("No Such Video", "error")
         return redirect(url_for("root.main_page"))
 
 
@@ -214,53 +223,58 @@ def vid_change_page(videoID):
 
     videoQuery = cachedDbCalls.getVideo(videoID)
 
-    if videoQuery.owningUser == current_user.id or current_user.has_role("Admin"):
+    if videoQuery is not None:
+        if videoQuery.owningUser == current_user.id or current_user.has_role("Admin"):
 
-        if "videoTags" in request.form:
-            videoTagString = request.form["videoTags"]
-            tagArray = system.parseTags(videoTagString)
-            existingTagArray = RecordedVideo.video_tags.query.filter_by(
-                videoID=videoID
-            ).all()
+            if "videoTags" in request.form:
+                videoTagString = request.form["videoTags"]
+                tagArray = system.parseTags(videoTagString)
+                existingTagArray = RecordedVideo.video_tags.query.filter_by(
+                    videoID=videoQuery.id
+                ).all()
 
-            for currentTag in existingTagArray:
-                if currentTag.name not in tagArray:
-                    db.session.delete(currentTag)
-                else:
-                    tagArray.remove(currentTag.name)
-            db.session.commit()
-            for currentTag in tagArray:
-                newTag = RecordedVideo.video_tags(currentTag, videoID, current_user.id)
-                db.session.add(newTag)
+                for currentTag in existingTagArray:
+                    if currentTag.name not in tagArray:
+                        db.session.delete(currentTag)
+                    else:
+                        tagArray.remove(currentTag.name)
+                db.session.commit()
+                for currentTag in tagArray:
+                    newTag = RecordedVideo.video_tags(currentTag, videoQuery.id, current_user.id)
+                    db.session.add(newTag)
+                    db.session.commit()
+
+            allowComments = False
+            if "allowComments" in request.form:
+                allowComments = True
+
+            if "modalv3" in request.form:
+                videoPublished = False
+                if "publishVideo" in request.form:
+                    videoPublished = True
+                videoUpdateQuery = RecordedVideo.RecordedVideo.query.filter_by(
+                    id=videoQuery.id
+                ).update(dict(published=videoPublished))
                 db.session.commit()
 
-        allowComments = False
-        if "allowComments" in request.form:
-            allowComments = True
+            result = videoFunc.changeVideoMetadata(
+                videoQuery.id, newVideoName, newVideoTopic, description, allowComments
+            )
+            cache.delete_memoized(cachedDbCalls.getVideo, videoQuery.id)
+            cache.delete_memoized(cachedDbCalls.getVideo, videoQuery.uuid)
 
-        if "modalv3" in request.form:
-            videoPublished = False
-            if "publishVideo" in request.form:
-                videoPublished = True
-            videoUpdateQuery = RecordedVideo.RecordedVideo.query.filter_by(
-                id=videoQuery.id
-            ).update(dict(published=videoPublished))
-            db.session.commit()
-
-        result = videoFunc.changeVideoMetadata(
-            videoID, newVideoName, newVideoTopic, description, allowComments
-        )
-        cache.delete_memoized(cachedDbCalls.getVideo, videoID)
-
-        if result is True:
-            flash("Changed Video Metadata", "success")
-            return redirect(url_for(".view_vid_page", videoID=videoID))
+            if result is True:
+                flash("Changed Video Metadata", "success")
+                return redirect(url_for(".view_vid_page", videoID=videoQuery.uuid))
+            else:
+                flash("Error Changing Video Metadata", "error")
+                return redirect(url_for("root.main_page"))
         else:
-            flash("Error Changing Video Metadata", "error")
-            return redirect(url_for("root.main_page"))
+            flash("No Access to edit video metadata", "error")
+            return redirect(url_for(".view_vid_page", videoID=videoQuery.uuid))
     else:
-        flash("No Access to edit video metadata", "error")
-        return redirect(url_for(".view_vid_page", videoID=videoID))
+        flash("No Such Video", "error")
+        return redirect(url_for("root.main_page"))
 
 
 @play_bp.route("/<videoID>/delete")
@@ -269,14 +283,19 @@ def delete_vid_page(videoID):
     videoQuery = cachedDbCalls.getVideo(videoID)
     if videoQuery is not None:
         if videoQuery.owningUser == current_user.id or current_user.has_role("Admin"):
-            result = video_tasks.delete_video.delay(videoID)
+            result = video_tasks.delete_video.delay(videoQuery.id)
 
-            cache.delete_memoized(cachedDbCalls.getVideo, videoID)
+            cache.delete_memoized(cachedDbCalls.getVideo, videoQuery.id)
+            cache.delete_memoized(cachedDbCalls.getVideo, videoQuery.uuid)
             flash("Video Scheduled for Deletion", "success")
             return redirect(url_for("root.main_page"))
 
-    flash("Error Deleting Video")
-    return redirect(url_for(".view_vid_page", videoID=videoID))
+        flash("Error Deleting Video")
+        return redirect(url_for(".view_vid_page", videoID=videoQuery.uuid))
+    else:
+        flash("No Such Video", "error")
+        return redirect(url_for("root.main_page"))
+
 
 
 

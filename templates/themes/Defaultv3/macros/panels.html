@@ -550,7 +550,7 @@
     <div class="col">
       <div class="channel-metadata align-top">
         <div class="fs-4 textShadow"><b>{{ channelData.channelName }}</b></div>
-        <div class="textShadow"><a href="/streamer/{{ channelData.owningUser }}"><b>{{ channelData.owningUser|get_userName }}</b></a></div>
+        <div class="textShadow"><a href="/streamer/{{ channelData.owningUser | get_user_uuid }}/"><b>{{ channelData.owningUser|get_userName }}</b></a></div>
         <div class="channelBadges">
           {% if channelData.id | get_channelLiveStatus %}
             {{ core_ui.live_badge() }}
@@ -588,20 +588,20 @@
 
 {% macro video_metadata_panel(video) %}
 <div class="video-metadata d-flex align-items-center gap-3">
-    <a href="/streamer/{{ video.owningUser }}" class="flex-shrink-0">
+    <a href="/streamer/{{ video.owningUser | get_user_uuid }}/" class="flex-shrink-0">
         <img class="rounded-circle" style="width: 44px; height: 44px; object-fit: cover;" src="/images/{{ video.owningUser | get_pictureLocation }}" onerror="this.src='/static/img/user2.png';" alt="{{ video.owningUser | get_userName }}">
     </a>
     <div style="min-width: 0;">
         <div class="fw-semibold" style="font-size: 15px;">{{ video.channelName }}</div>
         <div style="font-size: 13px;">
-            <a href="/streamer/{{ video.owningUser }}" class="text-secondary text-decoration-none">{{ video.owningUser | get_userName }}</a>
+            <a href="/streamer/{{ video.owningUser | get_user_uuid }}/" class="text-secondary text-decoration-none">{{ video.owningUser | get_userName }}</a>
             <span class="text-secondary mx-1">·</span>
-            <a href="/channel/{{ video.channelID }}" class="text-secondary text-decoration-none">{{ video.channelID | get_channelName }}</a>
+            <a href="/channel/{{ video.channelID | get_channelLocationFromID }}/" class="text-secondary text-decoration-none">{{ video.channelID | get_channelName }}</a>
             <span class="text-secondary mx-1">·</span>
             <span class="text-secondary">{{ video.videoDate }}</span>
         </div>
         <div style="font-size: 13px;">
-            <a href="/topic/{{ video.topic }}/" class="text-decoration-none" style="color: var(--accent-color);">{{ video.topic | get_topicName }}</a>
+            <a href="/topic/{{ video.topic | get_topicUUID }}/" class="text-decoration-none" style="color: var(--accent-color);">{{ video.topic | get_topicName }}</a>
             {% for tag in video.id | get_videoTags %}
             <span class="badge rounded-pill bg-primary ms-1" style="font-size: 11px;">{{ tag.name }}</span>
             {% endfor %}
@@ -946,18 +946,18 @@
 
 {% macro stream_metadata_panel(channel, stream) %}
 <div class="stream-metadata d-flex align-items-center gap-3 px-3 py-2">
-    <a href="/streamer/{{ channel.owningUser }}" class="flex-shrink-0">
+    <a href="/streamer/{{ channel.owningUser | get_user_uuid }}/" class="flex-shrink-0">
         <img class="rounded-circle" style="width: 44px; height: 44px; object-fit: cover;" src="/images/{{ channel.owningUser | get_pictureLocation }}" onerror="this.src='/static/img/user2.png';" alt="{{ channel.owningUser | get_userName }}">
     </a>
     <div style="min-width: 0;">
         <div id="streamMetadataName" class="fw-semibold" style="font-size: 15px;">{% if stream != None %}{{ stream.streamName }}{% else %}No Stream{% endif %}</div>
         <div style="font-size: 13px;">
-            <a href="/streamer/{{ channel.owningUser }}" class="text-secondary text-decoration-none">{{ channel.owningUser | get_userName }}</a>
+            <a href="/streamer/{{ channel.owningUser | get_user_uuid }}/" class="text-secondary text-decoration-none">{{ channel.owningUser | get_userName }}</a>
             <span class="text-secondary mx-1">·</span>
-            <a href="/channel/{{ channel.id }}" class="text-secondary text-decoration-none">{{ channel.channelName }}</a>
+            <a href="/channel/{{ channel.channelLoc or channel.id | get_channelLocationFromID }}/" class="text-secondary text-decoration-none">{{ channel.channelName }}</a>
         </div>
         <div id="streamMetadataTopic" style="font-size: 13px;">
-            <a href="/topic/{% if stream != None %}{{ stream.topic }}{% else %}{{ channel.topic }}{% endif %}/" class="text-decoration-none" style="color: var(--accent-color);">{% if stream != None %}{{ stream.topic | get_topicName }}{% else %}{{ channel.topic | get_topicName }}{% endif %}</a>
+            <a href="/topic/{% if stream != None %}{{ stream.topic | get_topicUUID }}{% else %}{{ channel.topic | get_topicUUID }}{% endif }}/" class="text-decoration-none" style="color: var(--accent-color);">{% if stream != None %}{{ stream.topic | get_topicName }}{% else %}{{ channel.topic | get_topicName }}{% endif %}</a>
         </div>
     </div>
 </div>
@@ -973,20 +973,20 @@
 
 {% macro clip_metadata_panel(clip) %}
 <div class="video-metadata d-flex align-items-center gap-3">
-    <a href="/streamer/{{ clip.owningUser }}" class="flex-shrink-0">
+    <a href="/streamer/{{ clip.owningUser | get_user_uuid }}/" class="flex-shrink-0">
         <img class="rounded-circle" style="width: 44px; height: 44px; object-fit: cover;" src="/images/{{ clip.owningUser | get_pictureLocation }}" onerror="this.src='/static/img/user2.png';" alt="{{ clip.owningUser | get_userName }}">
     </a>
     <div style="min-width: 0;">
-        <div class="fw-semibold" style="font-size: 15px;">{{ clip.clipName }}{% if clip.parentVideo != None %} <a href="/play/{{ clip.parentVideo }}" class="text-secondary fs-6">(Source)</a>{% endif %}</div>
+        <div class="fw-semibold" style="font-size: 15px;">{{ clip.clipName }}{% if clip.parentVideo != None %} <a href="/play/{{ clip.parentVideo | get_video_uuid }}" class="text-secondary fs-6">(Source)</a>{% endif %}</div>
         <div style="font-size: 13px;">
-            <a href="/streamer/{{ clip.owningUser }}" class="text-secondary text-decoration-none">{{ clip.owningUser | get_userName }}</a>
+            <a href="/streamer/{{ clip.owningUser | get_user_uuid }}/" class="text-secondary text-decoration-none">{{ clip.owningUser | get_userName }}</a>
             <span class="text-secondary mx-1">·</span>
-            <a href="/channel/{{ clip.channelID }}" class="text-secondary text-decoration-none">{{ clip.channelID | get_channelName }}</a>
+            <a href="/channel/{{ clip.channelID | get_channelLocationFromID }}/" class="text-secondary text-decoration-none">{{ clip.channelID | get_channelName }}</a>
             <span class="text-secondary mx-1">·</span>
             <span class="text-secondary">{{ clip.clipDate }}</span>
         </div>
         <div style="font-size: 13px;">
-            <a href="/topic/{{ clip.topic }}/" class="text-decoration-none" style="color: var(--accent-color);">{{ clip.topic | get_topicName }}</a>
+            <a href="/topic/{{ clip.topic | get_topicUUID }}/" class="text-decoration-none" style="color: var(--accent-color);">{{ clip.topic | get_topicName }}</a>
             {% for tag in clip.id | get_clipTags %}
             <span class="badge rounded-pill bg-primary ms-1" style="font-size: 11px;">{{ tag.name }}</span>
             {% endfor %}
@@ -1381,9 +1381,9 @@
                                 </td>
                                 <td>
                                     {% if item.type == 'video' %}
-                                        <a class="leaderboard-title fw-bold text-white text-decoration-none" href="/play/{{item.id}}">{{item.title}}</a>
+                                        <a class="leaderboard-title fw-bold text-white text-decoration-none" href="/play/{{item.uuid or item.id | get_video_uuid}}">{{item.title}}</a>
                                     {% else %}
-                                        <a class="leaderboard-title fw-bold text-white text-decoration-none" href="/clip/{{item.id}}">{{item.title}}</a>
+                                        <a class="leaderboard-title fw-bold text-white text-decoration-none" href="/clip/{{item.uuid or item.id | get_clip_uuid}}">{{item.title}}</a>
                                     {% endif %}
                                 </td>
                                 <td>

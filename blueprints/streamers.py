@@ -49,12 +49,15 @@ def streamers_page():
     )
 
 
-@streamers_bp.route("/<userID>/")
-def streamers_view_page(userID):
-    userID = int(userID)
+@streamers_bp.route("/<userUUID>/")
+def streamers_view_page(userUUID):
+    if userUUID.isdigit():
+        streamerQuery = Sec.User.query.filter_by(id=int(userUUID)).first()
+    else:
+        streamerQuery = Sec.User.query.filter_by(uuid=str(userUUID)).first()
 
-    streamerQuery = Sec.User.query.filter_by(id=userID).first()
     if streamerQuery is not None:
+        userID = streamerQuery.id
         if streamerQuery.has_role("Streamer"):
             userChannels = cachedDbCalls.getChannelsByOwnerId(userID)
             channelIds = []
@@ -100,3 +103,4 @@ def streamers_view_page(userID):
             )
     flash("Invalid Streamer", "error")
     return redirect(url_for("root.main_page"))
+

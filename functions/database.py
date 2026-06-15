@@ -356,15 +356,27 @@ def dbFixes():
             Sec.User.query.filter_by(id=user.id).update(dict(username=user.username.replace(" ", "_")))
     db.session.commit()
 
-    # Generate UUIDs for DB Items Missing
-    Sec.User.query.filter_by(uuid=None).update(dict(uuid=str(uuid.uuid4)))
+    # Generate UUIDs for DB Items Missing or with legacy function string
+    for u in Sec.User.query.all():
+        if u.uuid is None or u.uuid.startswith("<function"):
+            u.uuid = str(uuid.uuid4())
     db.session.commit()
 
-    RecordedVideo.RecordedVideo.query.filter_by(uuid=None).update(dict(uuid=str(uuid.uuid4)))
+    for v in RecordedVideo.RecordedVideo.query.all():
+        if v.uuid is None or v.uuid.startswith("<function"):
+            v.uuid = str(uuid.uuid4())
     db.session.commit()
-    
-    RecordedVideo.Clips.query.filter_by(uuid=None).update(dict(uuid=str(uuid.uuid4)))
+
+    for c in RecordedVideo.Clips.query.all():
+        if c.uuid is None or c.uuid.startswith("<function"):
+            c.uuid = str(uuid.uuid4())
     db.session.commit()
+
+    for t in topics.topics.query.all():
+        if t.uuid is None or t.uuid.startswith("<function"):
+            t.uuid = str(uuid.uuid4())
+    db.session.commit()
+
 
     # Generate XMPP Token for Users Missing
     Sec.User.query.filter_by(xmppToken=None).update(dict(xmppToken=str(os.urandom(32).hex())))

@@ -30,13 +30,16 @@ def channels_page():
     )
 
 
-@channels_bp.route("/<int:chanID>/")
-def channel_view_page(chanID):
-    chanID = int(chanID)
+@channels_bp.route("/<channelLoc>/")
+def channel_view_page(channelLoc):
     sysSettings = cachedDbCalls.getSystemSettings()
-    channelData = cachedDbCalls.getChannel(chanID)
+    channelData = cachedDbCalls.getChannelByLoc(channelLoc)
+    if channelData is None:
+        if channelLoc.isdigit():
+            channelData = cachedDbCalls.getChannel(int(channelLoc))
 
     if channelData is not None:
+        chanID = channelData.id
 
         if channelData.private:
             if current_user.is_authenticated:
@@ -97,7 +100,7 @@ def channel_view_link_page(channelLoc):
             channelLoc=str(channelLoc)
         ).first()
         if channelQuery is not None:
-            return redirect(url_for(".channel_view_page", chanID=channelQuery.id))
+            return redirect(url_for(".channel_view_page", channelLoc=channelQuery.channelLoc))
     flash("Invalid Channel Location", "error")
     return redirect(url_for("root.main_page"))
 
@@ -112,10 +115,11 @@ def channel_stream_link_page(loc):
             active=True, linkedChannel=requestedChannel.id
         ).first()
         if openStreamQuery is not None:
-            return redirect(url_for("view_page", loc=requestedChannel.channelLoc))
+            return redirect(url_for("liveview.view_page", loc=requestedChannel.channelLoc))
         else:
             flash("No Active Streams for the Channel", "error")
-            return redirect(url_for(".channel_view_page", chanID=requestedChannel.id))
+            return redirect(url_for(".channel_view_page", channelLoc=requestedChannel.channelLoc))
     else:
         flash("Unknown Channel", "error")
         return redirect(url_for("root.main_page"))
+

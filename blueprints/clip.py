@@ -25,7 +25,10 @@ def view_clip_page(clipID):
     sysSettings = cachedDbCalls.getSystemSettings()
     videos_root = globalvars.videoRoot + "videos/"
 
-    clipQuery = RecordedVideo.Clips.query.filter_by(id=int(clipID)).first()
+    if isinstance(clipID, int) or (isinstance(clipID, str) and clipID.isdigit()):
+        clipQuery = RecordedVideo.Clips.query.filter_by(id=int(clipID)).first()
+    else:
+        clipQuery = RecordedVideo.Clips.query.filter_by(uuid=str(clipID)).first()
 
     if clipQuery is not None:
         if clipQuery.parentVideo is not None:
@@ -142,25 +145,34 @@ def view_clip_page(clipID):
 @login_required
 def delete_clip_page(clipID):
 
-    clipQuery = RecordedVideo.Clips.query.filter_by(id=clipID).first()
-    if clipQuery.owningUser == current_user.id or current_user.has_role(
-        "Admin"
-    ):
-        result = video_tasks.delete_video_clip.delay(int(clipID))
-        flash("Clip scheduled for deletion", "success")
-        return redirect(url_for("root.main_page"))
+    if isinstance(clipID, int) or (isinstance(clipID, str) and clipID.isdigit()):
+        clipQuery = RecordedVideo.Clips.query.filter_by(id=int(clipID)).first()
     else:
-        flash("Error Deleting Clip", "error")
-        return redirect(url_for(".view_clip_page", clipID=clipID))
+        clipQuery = RecordedVideo.Clips.query.filter_by(uuid=str(clipID)).first()
+
+    if clipQuery is not None:
+        if clipQuery.owningUser == current_user.id or current_user.has_role(
+            "Admin"
+        ):
+            result = video_tasks.delete_video_clip.delay(clipQuery.id)
+            flash("Clip scheduled for deletion", "success")
+            return redirect(url_for("root.main_page"))
+        else:
+            flash("Error Deleting Clip", "error")
+            return redirect(url_for(".view_clip_page", clipID=clipQuery.uuid))
+    else:
+        flash("No Such Clip", "error")
+        return redirect(url_for("root.main_page"))
 
 
 @clip_bp.route("/<clipID>/change", methods=["POST"])
 @login_required
 def clip_change_page(clipID):
 
-    clipQuery = RecordedVideo.Clips.query.filter_by(id=int(clipID)).with_entities(
-        RecordedVideo.Clips.owningUser
-    ).first()
+    if isinstance(clipID, int) or (isinstance(clipID, str) and clipID.isdigit()):
+        clipQuery = RecordedVideo.Clips.query.filter_by(id=int(clipID)).first()
+    else:
+        clipQuery = RecordedVideo.Clips.query.filter_by(uuid=str(clipID)).first()
 
     if clipQuery is None:
         flash("No Such Clip", "error")
@@ -168,20 +180,21 @@ def clip_change_page(clipID):
 
     if clipQuery.owningUser != current_user.id and not current_user.has_role("Admin"):
         flash("Unauthorized", "error")
-        return redirect(url_for(".view_clip_page", clipID=clipID))
+        return redirect(url_for(".view_clip_page", clipID=clipQuery.uuid))
 
     clipTags = None
     if "clipTags" in request.form:
         clipTags = request.form["clipTags"]
 
     result = videoFunc.changeClipMetadata(
-        int(clipID), request.form["newVidName"], int(request.form["newClipTopic"]), request.form["description"], clipTags
+        clipQuery.id, request.form["newVidName"], int(request.form["newClipTopic"]), request.form["description"], clipTags
     )
 
     if result is True:
         flash("Updated Clip Metadata", "success")
-        return redirect(url_for(".view_clip_page", clipID=clipID))
+        return redirect(url_for(".view_clip_page", clipID=clipQuery.uuid))
 
     else:
         flash("Error Changing Clip Metadata", "error")
         return redirect(url_for("root.main_page"))
+

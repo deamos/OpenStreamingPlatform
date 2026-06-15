@@ -11,7 +11,7 @@
 <meta property="og:site_name" content="{{sysSettings.siteName}}" />
 <meta property="og:title" content="{{video.channelName}}" />
 <meta property="og:type" content="video.other" />
-<meta property="og:url" content="{{sysSettings.siteProtocol}}{{sysSettings.siteAddress}}/play/{{video.id}}" />
+<meta property="og:url" content="{{sysSettings.siteProtocol}}{{sysSettings.siteAddress}}/play/{{video.uuid or video.id | get_video_uuid}}" />
 <meta property="og:image" content="{{sysSettings.siteProtocol}}{{sysSettings.siteAddress}}/videos/{{video.thumbnailLocation}}" />
 <meta property="og:description" content="{{video.description}}" />
 <meta property="description" content="{{video.description}}" />
@@ -19,7 +19,7 @@
 <meta property="og:video:type" content="video/mp4" />
 <meta name="twitter:title" content="{{video.channelName}}" />
 <meta name="twitter:card" content="player"/>
-<meta name="twitter:url" content="{{sysSettings.siteProtocol}}{{sysSettings.siteAddress}}/play/{{video.id}}" />
+<meta name="twitter:url" content="{{sysSettings.siteProtocol}}{{sysSettings.siteAddress}}/play/{{video.uuid or video.id | get_video_uuid}}" />
 <meta name="keywords" content="{% for tag in video.id | get_videoTags %}{{tag.name}}{{', ' if not loop.last else ''}}{% endfor %}">
 <script src="/static/vendor/tagify/tagify.js"></script>
 <script src="/static/vendor/tagify/tagify.polyfills.min.js"></script>
