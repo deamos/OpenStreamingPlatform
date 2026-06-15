@@ -1080,6 +1080,8 @@ def get_channelClips(channelID: int) -> list:
             RecordedVideo.Clips.description,
             RecordedVideo.Clips.published,
             RecordedVideo.Clips.parentVideo,
+            RecordedVideo.Clips.channelID,
+            RecordedVideo.Clips.owningUser,
         )
         .all()
     )
