@@ -186,7 +186,7 @@
 {% endif %}
 {% endmacro %}
 
-{% macro videos_panel(videoList, title="Videos", order=0, heightOverride=False, justification="start", shadow=True) %}
+{% macro videos_panel(videoList, title="Videos", order=0, heightOverride=False, justification="start", shadow=True, hideHeader=False) %}
 {%- set videoListClass = '' | generateRandomString %}
 <div id="{{ videoListClass }}" class="videos-container {% if shadow == True %}boxShadow{% endif %} {% if heightOverride == True %}h-100{% endif %}">
   
@@ -197,25 +197,42 @@
       {% endif %}
   {% endfor %}
 
-  <div class="row pb-4 mb-2">
-    <div class="col-12 col-lg-7 px-0 align-items-start">
-      <h3 class="textShadow"><b>{{ title }}</b></h3>
-    </div>
+  {% if hideHeader %}
     {% if ns.visibleCount > 0 %}
-    <div class="col-12 col-lg-5 px-0 text-end mt-auto">
-      <div class="dropdown">
-        <button class="btn btn-secondary dropdown-toggle shadow" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-          Sort By
-        </button>
-        <ul class="dropdown-menu">
-          <li><a class="dropdown-item sort" href="#" data-sort="list-videoName">Name</a></li>
-          <li><a class="dropdown-item sort {% if order == 0 %} desc {% endif %}" href="#" data-sort="list-videoViews" {% if order == 0 %} data-default-order="desc" {% endif %}>Views</a></li>
-          <li><a class="dropdown-item sort {% if order == 1 %} desc {% endif %}" href="#" data-sort="list-videoDate" {% if order == 1 %} data-default-order="desc" {% endif %}>Date</a></li>
-        </ul>
+      <div class="d-flex justify-content-end mb-3">
+        <div class="dropdown">
+          <button class="btn btn-secondary dropdown-toggle shadow" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            Sort By
+          </button>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item sort" href="#" data-sort="list-videoName">Name</a></li>
+            <li><a class="dropdown-item sort {% if order == 0 %} desc {% endif %}" href="#" data-sort="list-videoViews" {% if order == 0 %} data-default-order="desc" {% endif %}>Views</a></li>
+            <li><a class="dropdown-item sort {% if order == 1 %} desc {% endif %}" href="#" data-sort="list-videoDate" {% if order == 1 %} data-default-order="desc" {% endif %}>Date</a></li>
+          </ul>
+        </div>
       </div>
-    </div>
     {% endif %}
-  </div>
+  {% else %}
+    <div class="row pb-4 mb-2">
+      <div class="col-12 col-lg-7 px-0 align-items-start">
+        <h3 class="textShadow"><b>{{ title }}</b></h3>
+      </div>
+      {% if ns.visibleCount > 0 %}
+      <div class="col-12 col-lg-5 px-0 text-end mt-auto">
+        <div class="dropdown">
+          <button class="btn btn-secondary dropdown-toggle shadow" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            Sort By
+          </button>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item sort" href="#" data-sort="list-videoName">Name</a></li>
+            <li><a class="dropdown-item sort {% if order == 0 %} desc {% endif %}" href="#" data-sort="list-videoViews" {% if order == 0 %} data-default-order="desc" {% endif %}>Views</a></li>
+            <li><a class="dropdown-item sort {% if order == 1 %} desc {% endif %}" href="#" data-sort="list-videoDate" {% if order == 1 %} data-default-order="desc" {% endif %}>Date</a></li>
+          </ul>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  {% endif %}
   
   {% if ns.visibleCount > 0 %}
       <ul id="videoList" class="mb-2 itemList d-flex flex-wrap justify-content-md-{{ justification }} justify-content-evenly list" style="width:100%">
@@ -259,7 +276,7 @@
 {% endif %}
 {% endmacro %}
 
-{% macro clips_panel(clipsList, title="Clips", order=0, heightOverride=False, justification="start", shadow=True) %}
+{% macro clips_panel(clipsList, title="Clips", order=0, heightOverride=False, justification="start", shadow=True, hideHeader=False) %}
 {%- set clipListClass = '' | generateRandomString %}
 <div id="{{ clipListClass }}" class="clips-container {% if shadow == True %}boxShadow{% endif %} {% if heightOverride == True %}h-100{% endif %}">
   
@@ -270,25 +287,42 @@
       {% endif %}
   {% endfor %}
 
-  <div class="row pb-4 mb-2">
-    <div class="col-12 col-lg-7 px-0 align-items-start">
-      <h3 class="textShadow"><b>{{ title }}</b></h3>
-    </div>
+  {% if hideHeader %}
     {% if ns.visibleCount > 0 %}
-    <div class="col-12 col-lg-5 px-0 text-end mt-auto">
-      <div class="dropdown">
-        <button class="btn btn-secondary dropdown-toggle shadow" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-          Sort By
-        </button>
-        <ul class="dropdown-menu">
-          <li><a class="dropdown-item sort" href="#" data-sort="list-clipName"">Name</a></li>
-          <li><a class="dropdown-item sort {% if order == 0 %} desc {% endif %}" href="#" data-sort="list-clipViews" {% if order == 0 %} data-default-order="desc" {% endif %}>Views</a></li>
-          <li><a class="dropdown-item sort {% if order == 1 %} desc {% endif %}" href="#" data-sort="list-clipDate" {% if order == 1 %} data-default-order="desc" {% endif %}>Date</a></li>
-        </ul>
+      <div class="d-flex justify-content-end mb-3">
+        <div class="dropdown">
+          <button class="btn btn-secondary dropdown-toggle shadow" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            Sort By
+          </button>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item sort" href="#" data-sort="list-clipName">Name</a></li>
+            <li><a class="dropdown-item sort {% if order == 0 %} desc {% endif %}" href="#" data-sort="list-clipViews" {% if order == 0 %} data-default-order="desc" {% endif %}>Views</a></li>
+            <li><a class="dropdown-item sort {% if order == 1 %} desc {% endif %}" href="#" data-sort="list-clipDate" {% if order == 1 %} data-default-order="desc" {% endif %}>Date</a></li>
+          </ul>
+        </div>
       </div>
-    </div>
     {% endif %}
-  </div>
+  {% else %}
+    <div class="row pb-4 mb-2">
+      <div class="col-12 col-lg-7 px-0 align-items-start">
+        <h3 class="textShadow"><b>{{ title }}</b></h3>
+      </div>
+      {% if ns.visibleCount > 0 %}
+      <div class="col-12 col-lg-5 px-0 text-end mt-auto">
+        <div class="dropdown">
+          <button class="btn btn-secondary dropdown-toggle shadow" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            Sort By
+          </button>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item sort" href="#" data-sort="list-clipName">Name</a></li>
+            <li><a class="dropdown-item sort {% if order == 0 %} desc {% endif %}" href="#" data-sort="list-clipViews" {% if order == 0 %} data-default-order="desc" {% endif %}>Views</a></li>
+            <li><a class="dropdown-item sort {% if order == 1 %} desc {% endif %}" href="#" data-sort="list-clipDate" {% if order == 1 %} data-default-order="desc" {% endif %}>Date</a></li>
+          </ul>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  {% endif %}
   
   {% if ns.visibleCount > 0 %}
       <ul id="clipList" class="mb-2 itemList d-flex flex-wrap justify-content-md-{{ justification }} justify-content-evenly list" style="width:100%">
@@ -2497,8 +2531,8 @@ function sortContent(channelId) {
       display: flex;
       gap: 20px;
       border-bottom: 2px solid var(--input-border);
-      margin-top: 15px;
-      margin-bottom: 20px;
+      margin-top: 0px;
+      margin-bottom: 12px;
       padding: 0 10px;
     }
 
@@ -2539,7 +2573,7 @@ function sortContent(channelId) {
     </style>
 
     <!-- Tabs Container -->
-    <div class="channel-tabs-section box2-fill px-3 py-3 mt-3">
+    <div class="channel-tabs-section box2-fill px-3 pb-3">
         <!-- Tabs Navigation -->
         <div class="channel-tabs-nav">
             <div class="channel-tab-item active" data-tab="info" onclick="switchChannelTab('info')">Info</div>
@@ -2581,12 +2615,12 @@ function sortContent(channelId) {
 
         <!-- Videos Tab Content -->
         <div id="tab-videos" class="channel-tab-content">
-            {{ videos_panel(videoList, title="Videos", order=1, shadow=False) }}
+            {{ videos_panel(videoList, title="Videos", order=1, shadow=False, hideHeader=True) }}
         </div>
 
         <!-- Clips Tab Content -->
         <div id="tab-clips" class="channel-tab-content">
-            {{ clips_panel(clipsList, title="Clips", shadow=False) }}
+            {{ clips_panel(clipsList, title="Clips", shadow=False, hideHeader=True) }}
         </div>
     </div>
 

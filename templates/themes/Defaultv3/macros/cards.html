@@ -215,6 +215,15 @@
     <div class="channelCard-info">
         <a href="/channel/{{ channelData.channelLoc or channelData.id | get_channelLocationFromID }}/" class="channelName" title="{{ channelData.channelName }}">{{ channelData.channelName | limit_title20 }}</a>
         <a href="/streamer/{{ channelData.owningUser | get_user_uuid }}/" class="channelOwner">{{ channelData.owningUser | get_userName | limit_title20 }}</a>
+        {% set topicId = channelData.id | get_channelTopic %}
+        {% if topicId %}
+        <a href="/topic/{{ topicId | get_topicUUID }}/" class="channelTopic" title="{{ topicId | get_topicName }}">{{ topicId | get_topicName }}</a>
+        {% endif %}
+        <div class="channelCard-tags">
+            {% for tag in channelData.id | get_channelTags %}
+                <span class="badge rounded-pill bg-primary">{{ tag.name }}</span>
+            {% endfor %}
+        </div>
     </div>
 </li>
 {% endmacro %}
