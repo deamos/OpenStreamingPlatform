@@ -2652,7 +2652,19 @@ function sortContent(channelId) {
             // Scroll to the tabs section
             var container = document.querySelector('.channel-tabs-section');
             if (container) {
-                var scrollContainer = document.querySelector('.content');
+                // Find the closest scrollable ancestor
+                var scrollContainer = null;
+                var parent = container.parentElement;
+                while (parent && parent !== document.documentElement && parent !== document.body) {
+                    var style = window.getComputedStyle(parent);
+                    var overflowY = style.getPropertyValue('overflow-y') || style.getPropertyValue('overflow');
+                    if (overflowY === 'auto' || overflowY === 'scroll') {
+                        scrollContainer = parent;
+                        break;
+                    }
+                    parent = parent.parentElement;
+                }
+
                 if (scrollContainer) {
                     var offset = 15;
                     var elementPosition = container.getBoundingClientRect().top - scrollContainer.getBoundingClientRect().top;
