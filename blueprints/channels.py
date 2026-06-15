@@ -32,62 +32,13 @@ def channels_page():
 
 @channels_bp.route("/<channelLoc>/")
 def channel_view_page(channelLoc):
-    sysSettings = cachedDbCalls.getSystemSettings()
     channelData = cachedDbCalls.getChannelByLoc(channelLoc)
     if channelData is None:
         if channelLoc.isdigit():
             channelData = cachedDbCalls.getChannel(int(channelLoc))
 
     if channelData is not None:
-        chanID = channelData.id
-
-        if channelData.private:
-            if current_user.is_authenticated:
-                if (
-                    current_user.id != channelData.owningUser
-                    and current_user.has_role("Admin") is False
-                ):
-                    flash("No Such Channel", "error")
-                    return redirect(url_for("root.main_page"))
-            else:
-                flash("No Such Channel", "error")
-                return redirect(url_for("root.main_page"))
-
-        if channelData.protected and sysSettings.protectionEnabled:
-            if not securityFunc.check_isValidChannelViewer(channelData.id):
-                return render_template(
-                    themes.checkOverride("channelProtectionAuth.html")
-                )
-
-        openStreams = Stream.Stream.query.filter_by(
-            active=True, linkedChannel=chanID
-        ).all()
-
-        recordedVids = cachedDbCalls.getAllVideo_View(chanID)
-
-        # Sort Video to Show Newest First
-        recordedVids.sort(key=lambda x: x.videoDate, reverse=True)
-
-        clipsList = cachedDbCalls.getAllClipsForChannel_View(channelData.id)
-        clipsList.sort(key=lambda x: x.views, reverse=True)
-
-        subState = False
-        if current_user.is_authenticated:
-            chanSubQuery = subscriptions.channelSubs.query.filter_by(
-                channelID=channelData.id, userID=current_user.id
-            ).first()
-            if chanSubQuery is not None:
-                subState = True
-
-        return render_template(
-            themes.checkOverride("videoListView.html"),
-            channelData=channelData,
-            openStreams=openStreams,
-            recordedVids=recordedVids,
-            clipsList=clipsList,
-            subState=subState,
-            title="Channels - Videos",
-        )
+        return redirect(url_for("liveview.view_page", loc=channelData.channelLoc))
     else:
         flash("No Such Channel", "error")
         return redirect(url_for("root.main_page"))

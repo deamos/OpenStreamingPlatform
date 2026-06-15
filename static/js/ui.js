@@ -256,7 +256,7 @@ $("#systemSearchInput").on('change keydown paste input', function(e){
 
                         var li = document.createElement("li");
                         li.classList = "list-group-item";
-                        li.innerHTML = '<a href="/channel/' + channelResults[ic][0] + '/"><img class="small-channel-thumb boxShadow me-2" src="' + channelImage + '" onerror="this.src=\'/static/img/video-placeholder.jpg\';">' + channelResults[ic][1] + '</a>'
+                        li.innerHTML = '<a href="/view/' + channelResults[ic][0] + '/"><img class="small-channel-thumb boxShadow me-2" src="' + channelImage + '" onerror="this.src=\'/static/img/video-placeholder.jpg\';">' + channelResults[ic][1] + '</a>'
                         ul.appendChild(li);
                     }
                 }
