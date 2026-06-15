@@ -2652,13 +2652,24 @@ function sortContent(channelId) {
             // Scroll to the tabs section
             var container = document.querySelector('.channel-tabs-section');
             if (container) {
-                var offset = 70;
-                var elementPosition = container.getBoundingClientRect().top;
-                var offsetPosition = elementPosition + (window.scrollY || window.pageYOffset) - offset;
-                window.scrollTo({
-                    top: offsetPosition,
-                    behavior: 'smooth'
-                });
+                var scrollContainer = document.querySelector('.content');
+                if (scrollContainer) {
+                    var offset = 15;
+                    var elementPosition = container.getBoundingClientRect().top - scrollContainer.getBoundingClientRect().top;
+                    var offsetPosition = elementPosition + scrollContainer.scrollTop - offset;
+                    scrollContainer.scrollTo({
+                        top: offsetPosition,
+                        behavior: 'smooth'
+                    });
+                } else {
+                    var offset = 70;
+                    var elementPosition = container.getBoundingClientRect().top;
+                    var offsetPosition = elementPosition + (window.scrollY || window.pageYOffset) - offset;
+                    window.scrollTo({
+                        top: offsetPosition,
+                        behavior: 'smooth'
+                    });
+                }
             }
         }
     </script>
