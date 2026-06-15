@@ -29,8 +29,8 @@
 
 <!--Start Body Block-->
 {% block body %}
-    <div class="row gx-0">
-        <div id="mainContentPanel" class="col-xl-6 col-lg-12 col-md-12 col-sm-12 col-12" {% if channel.chatEnabled != True %} style="width: 100%;" {% endif %}>
+    <div class="live-page-layout">
+        <div id="mainContentPanel" class="live-main-content" {% if channel.chatEnabled != True %} style="width: 100%;" {% endif %}>
             <div class="stream-panel">
                 {{ panels.live_stream(channel) }}
                 <div class="stream-info-bar d-flex align-items-center box2-fill">
@@ -83,7 +83,7 @@
 
             </div>
         </div>
-        <div id="sidePanel" class="col-xl-6 col-lg-12 col-md-12 col-sm-12 mobile-active" {% if channel.chatEnabled == False %} style="display: none;" {% endif %}>
+        <div id="sidePanel" class="live-chat-sidebar mobile-active" {% if channel.chatEnabled == False %} style="display: none;" {% endif %}>
             <div class="side-chat-pane h-100">
                 <div class="side-chat-panel-container h-100">
                     {{ panels.chat_loader() }}

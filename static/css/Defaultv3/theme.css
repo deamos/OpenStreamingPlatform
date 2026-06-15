@@ -1306,17 +1306,7 @@ select {
   padding-left: 3px;
 }
 
-@media (min-width: 1200px) {
-  #mainContentPanel {
-    width: calc(100% - var(--side-panel-width));
-  }
-}
-
-@media (min-width: 1200px) {
-  #sidePanel {
-    max-width: var(--side-panel-width);
-  }
-}
+/* legacy desktop overrides removed to allow flexbox sizing */
 
 /* pretty scrollbars */
 
@@ -1672,6 +1662,41 @@ video.vjs-tech {
   }
   
   .vod-comments-sidebar {
+    flex: 0 0 auto;
+    width: 100%;
+    order: 2;
+  }
+}
+
+/* Live Page Layout */
+.live-page-layout {
+  display: flex;
+  width: 100%;
+}
+
+.live-main-content {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.live-chat-sidebar {
+  flex: 0 0 auto;
+  width: clamp(350px, 23.5vw, 650px);
+}
+
+@media (max-width: 1199px) {
+  .live-page-layout {
+    flex-direction: column;
+  }
+  
+  .live-main-content {
+    max-width: 100%;
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+  
+  .live-chat-sidebar {
     flex: 0 0 auto;
     width: 100%;
     order: 2;
