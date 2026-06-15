@@ -27,6 +27,8 @@
 <link href="/static/css/Defaultv3/chat.css" rel="stylesheet">
 {% endblock %}
 
+
+
 <!--Start Body Block-->
 {% block body %}
     <div class="live-page-layout">
@@ -53,33 +55,10 @@
                 {% endif %}
 
                 <div id="channelDescriptionPanels" class="channel-description-panels mobile-hidden">
-                    {% for panel in channelPanelList %}
-                        {% set panelItem = getPanel(panel.panelId, 2) %}
-                        {% if panelItem.type == 0 %}
-                            {{ panels.text_panel(panelItem.header, panelItem.content) }}
-                        {% elif panelItem.type == 1  %}
-                            {% set panelStreamList = getPanelStreamList(panelItem.order, 16) %}
-                            {% if panelStreamList != [] %}
-                                {{ panels.live_streams_panel(panelStreamList, title=panelItem.header) }}
-                            {% endif %}
-                        {% elif panelItem.type == 2  %}
-                            {% set panelVideoList = getPanelVideoList(panelItem.order, 16) %}
-                            {% if panelVideoList != [] %}
-                                {{ panels.videos_panel(panelVideoList, title=panelItem.header, order=panelItem.order) }}
-                            {% endif %}
-                        {% elif panelItem.type == 3  %}
-                            {% set panelClipList = getPanelClipList(panelItem.order, 16) %}
-                            {% if panelClipList != [] %}
-                                {{ panels.clips_panel(panelClipList, title=panelItem.header) }}
-                            {% endif %}
-                        {% elif panelItem.type == 4  %}
-                            {{ panels.topics_panel(uploadTopics, title=panelItem.header) }}
-                        {% elif panelItem.type == 5  %}
-                            {% set panelChannelList = getPanelChannelList(panelItem.order, 32) %}
-                            {{ panels.channels_panel(panelChannelList, title=panelItem.header) }}
-                        {% endif %}
-                    {% endfor %}
+                    {{ panels.channel_tabs_panel(channel.id, videoList, clipsList, channelPanelList, uploadTopics) }}
                 </div>
+
+
 
             </div>
         </div>
@@ -334,7 +313,6 @@
         }, 5000);
     </script>
 
-    <script>
         function switchMobileTab(tab) {
             if (tab === 'chat') {
                 $('#btn-mobile-tab-chat').addClass('active');
@@ -349,6 +327,7 @@
             }
         }
     </script>
+
 
     <script>
         socket.on('connect', function () {

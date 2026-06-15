@@ -27,6 +27,8 @@
 <link href="/static/vendor/videojs/css/video-js.css" rel="stylesheet">
 {% endblock %}
 
+
+
 <!--Start Body Block-->
 {% block body %}
     <div class="vod-page-layout">
@@ -44,14 +46,9 @@
                         </div>
                     </div>
                 </div>
-                <div class="other-videos-section box2-fill px-3 py-3">
-                    <h5 class="mb-3 fw-semibold">Other Videos</h5>
-                    <ul class="d-flex flex-wrap gap-3 list-unstyled mb-0">
-                        {% for vid in randomRecorded[:6] %}
-                            {{ cards.video_card(vid) }}
-                        {% endfor %}
-                    </ul>
-                </div>
+                {{ panels.channel_tabs_panel(video.channelID, topics=topics) }}
+
+
             </div>
         </div>
         <div id="sidePanel-comments" class="vod-comments-sidebar">
@@ -214,3 +211,5 @@
         });
     </script>
 {% endblock %}
+
+

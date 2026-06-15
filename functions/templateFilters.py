@@ -112,6 +112,7 @@ def init(context):
     context.jinja_env.filters["get_channelData"] = get_channelData
     context.jinja_env.filters["get_channelStickers"] = get_channelStickers
     context.jinja_env.filters["get_users"] = get_users
+    context.jinja_env.filters["get_channelPanelList"] = get_channelPanelList
 
 
 # ----------------------------------------------------------------------------#
@@ -1165,3 +1166,15 @@ def get_channelContent(channelID: int) -> list:
     # Sort combined list by date descending
     combined.sort(key=lambda x: x['date'] if x['date'] else datetime.datetime.min, reverse=True)
     return combined
+
+def get_channelPanelList(channelID: int) -> list:
+    channelPanelList = panel.panelMapping.query.filter_by(
+        pageName="liveview.view_page",
+        panelType=2,
+        panelLocationId=int(channelID),
+    ).all()
+    channelPanelListSorted = sorted(
+        channelPanelList, key=lambda x: x.panelOrder
+    )
+    return channelPanelListSorted
+

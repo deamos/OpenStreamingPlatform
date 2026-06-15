@@ -2476,6 +2476,144 @@ function sortContent(channelId) {
             {% endfor %}
             </tbody>
         </table>
-    </div>
 </div>
+</div>
+{% endmacro %}
+
+{% macro channel_tabs_panel(channelId, videoList=None, clipsList=None, channelPanelList=None, topics=None) %}
+    {% if channelPanelList is none %}
+        {% set channelPanelList = channelId | get_channelPanelList %}
+    {% endif %}
+    {% if videoList is none %}
+        {% set videoList = channelId | get_channelVideos %}
+    {% endif %}
+    {% if clipsList is none %}
+        {% set clipsList = channelId | get_channelClips %}
+    {% endif %}
+
+    <style>
+    /* Tabs Navigation */
+    .channel-tabs-nav {
+      display: flex;
+      gap: 20px;
+      border-bottom: 2px solid var(--input-border);
+      margin-top: 15px;
+      margin-bottom: 20px;
+      padding: 0 10px;
+    }
+
+    .channel-tab-item {
+      color: var(--font-color-secondary);
+      font-weight: 600;
+      font-size: 15px;
+      padding: 10px 4px;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      user-select: none;
+    }
+
+    .channel-tab-item:hover {
+      color: var(--font-color);
+    }
+
+    .channel-tab-item.active {
+      color: var(--accent-color);
+      border-bottom-color: var(--accent-color);
+    }
+
+    /* Tab contents container */
+    .channel-tab-content {
+      display: none;
+      animation: fadeIn 0.25s ease-in-out;
+    }
+
+    .channel-tab-content.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    </style>
+
+    <!-- Tabs Container -->
+    <div class="channel-tabs-section box2-fill px-3 py-3 mt-3">
+        <!-- Tabs Navigation -->
+        <div class="channel-tabs-nav">
+            <div class="channel-tab-item active" data-tab="info" onclick="switchChannelTab('info')">Info</div>
+            <div class="channel-tab-item" data-tab="videos" onclick="switchChannelTab('videos')">Videos</div>
+            <div class="channel-tab-item" data-tab="clips" onclick="switchChannelTab('clips')">Clips</div>
+        </div>
+
+        <!-- Info Tab Content -->
+        <div id="tab-info" class="channel-tab-content active">
+            <div class="channel-description-panels">
+                {% for panel in channelPanelList %}
+                    {% set panelItem = getPanel(panel.panelId, 2) %}
+                    {% if panelItem.type == 0 %}
+                        {{ text_panel(panelItem.header, panelItem.content) }}
+                    {% elif panelItem.type == 1  %}
+                        {% set panelStreamList = getPanelStreamList(panelItem.order, 16) %}
+                        {% if panelStreamList != [] %}
+                            {{ live_streams_panel(panelStreamList, title=panelItem.header) }}
+                        {% endif %}
+                    {% elif panelItem.type == 2  %}
+                        {% set panelVideoList = getPanelVideoList(panelItem.order, 16) %}
+                        {% if panelVideoList != [] %}
+                            {{ videos_panel(panelVideoList, title=panelItem.header, order=panelItem.order) }}
+                        {% endif %}
+                    {% elif panelItem.type == 3  %}
+                        {% set panelClipList = getPanelClipList(panelItem.order, 16) %}
+                        {% if panelClipList != [] %}
+                            {{ clips_panel(panelClipList, title=panelItem.header) }}
+                        {% endif %}
+                    {% elif panelItem.type == 4  %}
+                        {{ topics_panel(topics, title=panelItem.header) }}
+                    {% elif panelItem.type == 5  %}
+                        {% set panelChannelList = getPanelChannelList(panelItem.order, 32) %}
+                        {{ channels_panel(panelChannelList, title=panelItem.header) }}
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Videos Tab Content -->
+        <div id="tab-videos" class="channel-tab-content">
+            {{ videos_panel(videoList, title="Videos", order=1, shadow=False) }}
+        </div>
+
+        <!-- Clips Tab Content -->
+        <div id="tab-clips" class="channel-tab-content">
+            {{ clips_panel(clipsList, title="Clips", shadow=False) }}
+        </div>
+    </div>
+
+    <script>
+        function switchChannelTab(tabId) {
+            // Hide all tab content
+            document.querySelectorAll('.channel-tab-content').forEach(function(el) {
+                el.classList.remove('active');
+            });
+            // Remove active class from all tabs
+            document.querySelectorAll('.channel-tab-item').forEach(function(el) {
+                el.classList.remove('active');
+            });
+            // Show selected tab content
+            var contentEl = document.getElementById('tab-' + tabId);
+            if (contentEl) {
+                contentEl.classList.add('active');
+            }
+            // Set active tab class
+            var tabEl = document.querySelector('.channel-tab-item[data-tab="' + tabId + '"]');
+            if (tabEl) {
+                tabEl.classList.add('active');
+            }
+            // Update lazy load instance if available
+            if (typeof lazyLoadInstance !== 'undefined' && lazyLoadInstance && lazyLoadInstance.update) {
+                lazyLoadInstance.update();
+            }
+        }
+    </script>
 {% endmacro %}
