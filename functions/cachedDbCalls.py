@@ -495,6 +495,7 @@ def getChannelVideos(channelID: int) -> list:
         RecordedVideo.RecordedVideo.query.filter_by(channelID=channelID)
         .with_entities(
             RecordedVideo.RecordedVideo.id,
+            RecordedVideo.RecordedVideo.uuid,
             RecordedVideo.RecordedVideo.channelName,
             RecordedVideo.RecordedVideo.gifLocation,
             RecordedVideo.RecordedVideo.thumbnailLocation,

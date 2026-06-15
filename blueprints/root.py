@@ -72,6 +72,7 @@ def main_page():
             Sec.User, RecordedVideo.RecordedVideo.owningUser == Sec.User.id
         ).with_entities(
             RecordedVideo.RecordedVideo.id,
+            RecordedVideo.RecordedVideo.uuid,
             RecordedVideo.RecordedVideo.owningUser,
             RecordedVideo.RecordedVideo.views,
             RecordedVideo.RecordedVideo.length,
@@ -93,6 +94,7 @@ def main_page():
             Sec.User, Sec.User.id == RecordedVideo.Clips.owningUser
         ).with_entities(
             RecordedVideo.Clips.id,
+            RecordedVideo.Clips.uuid,
             RecordedVideo.Clips.thumbnailLocation,
             RecordedVideo.Clips.owningUser,
             RecordedVideo.Clips.views,

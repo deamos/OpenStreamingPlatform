@@ -60,6 +60,7 @@ def profile_view_page(username):
             Sec.User, Sec.User.id == RecordedVideo.Clips.owningUser
         ).with_entities(
             RecordedVideo.Clips.id,
+            RecordedVideo.Clips.uuid,
             RecordedVideo.Clips.thumbnailLocation,
             RecordedVideo.Clips.owningUser,
             RecordedVideo.Clips.views,

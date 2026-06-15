@@ -707,6 +707,7 @@ def getPanelVideoList(order: int, limitTo: int) -> list:
             .join(Sec.User, RecordedVideo.RecordedVideo.owningUser == Sec.User.id)
             .with_entities(
                 RecordedVideo.RecordedVideo.id,
+                RecordedVideo.RecordedVideo.uuid,
                 RecordedVideo.RecordedVideo.channelID,
                 RecordedVideo.RecordedVideo.owningUser,
                 RecordedVideo.RecordedVideo.views,
@@ -734,6 +735,7 @@ def getPanelVideoList(order: int, limitTo: int) -> list:
             .join(Sec.User, RecordedVideo.RecordedVideo.owningUser == Sec.User.id)
             .with_entities(
                 RecordedVideo.RecordedVideo.id,
+                RecordedVideo.RecordedVideo.uuid,
                 RecordedVideo.RecordedVideo.channelID,
                 RecordedVideo.RecordedVideo.owningUser,
                 RecordedVideo.RecordedVideo.views,
@@ -761,6 +763,7 @@ def getPanelVideoList(order: int, limitTo: int) -> list:
             .join(Sec.User, RecordedVideo.RecordedVideo.owningUser == Sec.User.id)
             .with_entities(
                 RecordedVideo.RecordedVideo.id,
+                RecordedVideo.RecordedVideo.uuid,
                 RecordedVideo.RecordedVideo.channelID,
                 RecordedVideo.RecordedVideo.owningUser,
                 RecordedVideo.RecordedVideo.views,
@@ -788,6 +791,7 @@ def getPanelVideoList(order: int, limitTo: int) -> list:
             .join(Sec.User, RecordedVideo.RecordedVideo.owningUser == Sec.User.id)
             .with_entities(
                 RecordedVideo.RecordedVideo.id,
+                RecordedVideo.RecordedVideo.uuid,
                 RecordedVideo.RecordedVideo.channelID,
                 RecordedVideo.RecordedVideo.owningUser,
                 RecordedVideo.RecordedVideo.views,
@@ -818,6 +822,7 @@ def getPanelClipList(order: int, limitTo: int) -> list:
         Sec.User, Sec.User.id == Channel.Channel.owningUser
     ).with_entities(
         RecordedVideo.Clips.id,
+        RecordedVideo.Clips.uuid,
         RecordedVideo.Clips.thumbnailLocation,
         Channel.Channel.owningUser,
         RecordedVideo.Clips.views,
@@ -1062,6 +1067,7 @@ def get_channelClips(channelID: int) -> list:
         )
         .with_entities(
             RecordedVideo.Clips.id,
+            RecordedVideo.Clips.uuid,
             RecordedVideo.Clips.gifLocation,
             RecordedVideo.Clips.thumbnailLocation,
             RecordedVideo.Clips.clipName,
