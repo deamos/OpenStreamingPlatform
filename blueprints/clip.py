@@ -72,10 +72,16 @@ def view_clip_page(clipID):
                     themes.checkOverride("channelProtectionAuth.html")
                 )
 
-        clipQuery.views = clipQuery.views + 1
+        if clipQuery.views is None:
+            clipQuery.views = 1
+        else:
+            clipQuery.views = clipQuery.views + 1
+
+        channelViews = associatedChannel.views if associatedChannel.views is not None else 0
         Channel.Channel.query.filter_by(id=associatedChannel.id).update(
-            dict(views=associatedChannel.views + 1)
+            dict(views=channelViews + 1)
         )
+        db.session.commit()
 
         topicList = cachedDbCalls.getAllTopics()
 
