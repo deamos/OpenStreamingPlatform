@@ -957,7 +957,7 @@
             <a href="/channel/{{ channel.channelLoc or channel.id | get_channelLocationFromID }}/" class="text-secondary text-decoration-none">{{ channel.channelName }}</a>
         </div>
         <div id="streamMetadataTopic" style="font-size: 13px;">
-            <a href="/topic/{% if stream != None %}{{ stream.topic | get_topicUUID }}{% else %}{{ channel.topic | get_topicUUID }}{% endif }}/" class="text-decoration-none" style="color: var(--accent-color);">{% if stream != None %}{{ stream.topic | get_topicName }}{% else %}{{ channel.topic | get_topicName }}{% endif %}</a>
+            <a href="/topic/{% if stream != None %}{{ stream.topic | get_topicUUID }}{% else %}{{ channel.topic | get_topicUUID }}{% endif %}/" class="text-decoration-none" style="color: var(--accent-color);">{% if stream != None %}{{ stream.topic | get_topicName }}{% else %}{{ channel.topic | get_topicName }}{% endif %}</a>
         </div>
     </div>
 </div>
