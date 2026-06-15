@@ -37,7 +37,7 @@
 {% endblock %}
 
 {% block modals %}
-    {{ modals.new_sticker("/settings/channels") }}
+    {{ modals.new_sticker("/settings/channels/") }}
     {{ modals.delete_sticker() }}
     {{ modals.confirm_delete_channel() }}
     {{ modals.delete_webhook() }}
@@ -56,7 +56,7 @@
     {{ modals.new_clip_thumbnail_userchannel() }}
     {{ modals.new_inviteCode() }}
     {{ modals.new_inviteUser() }}
-    {{ modals.new_panel('/settings/channels', panelLocationType=2) }}
+    {{ modals.new_panel('/settings/channels/', panelLocationType=2) }}
     {{ modals.delete_panel('channel') }}
 {% endblock %}
 
