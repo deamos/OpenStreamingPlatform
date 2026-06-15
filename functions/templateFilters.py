@@ -24,6 +24,7 @@ from classes import Channel
 from classes import invites
 from classes import webhook
 from classes import stickers
+from classes import topics
 
 from functions import votes
 from functions import cachedDbCalls
