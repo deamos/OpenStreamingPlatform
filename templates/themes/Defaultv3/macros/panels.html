@@ -2648,6 +2648,18 @@ function sortContent(channelId) {
             if (typeof lazyLoadInstance !== 'undefined' && lazyLoadInstance && lazyLoadInstance.update) {
                 lazyLoadInstance.update();
             }
+
+            // Scroll to the tabs section
+            var container = document.querySelector('.channel-tabs-section');
+            if (container) {
+                var offset = 70;
+                var elementPosition = container.getBoundingClientRect().top;
+                var offsetPosition = elementPosition + (window.scrollY || window.pageYOffset) - offset;
+                window.scrollTo({
+                    top: offsetPosition,
+                    behavior: 'smooth'
+                });
+            }
         }
     </script>
 {% endmacro %}
