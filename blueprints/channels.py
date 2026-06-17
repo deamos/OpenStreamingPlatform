@@ -19,25 +19,8 @@ channels_bp = Blueprint("channel", __name__, url_prefix="/channel")
 def channels_page():
     sysSettings = cachedDbCalls.getSystemSettings()
     
-    query = Channel.Channel.query.with_entities(
-        Channel.Channel.id,
-        Channel.Channel.owningUser,
-        Channel.Channel.channelName,
-        Channel.Channel.channelLoc,
-        Channel.Channel.views,
-        Channel.Channel.imageLocation,
-        Channel.Channel.private
-    ).filter_by(private=False)
-    
-    if sysSettings.showEmptyTables is False:
-        video_exists = db.session.query(RecordedVideo.RecordedVideo.id).filter(
-            RecordedVideo.RecordedVideo.channelID == Channel.Channel.id,
-            RecordedVideo.RecordedVideo.pending == False,
-            RecordedVideo.RecordedVideo.published == True
-        ).exists()
-        query = query.filter(video_exists)
-    query = query.order_by(Channel.Channel.channelName)
-    channelList = query.limit(15).all()
+    channelList = cachedDbCalls.getPublicChannels(sysSettings.showEmptyTables)
+    channelList = channelList[:15]
     
     return render_template(
         themes.checkOverride("channels.html"), channelList=channelList
@@ -51,25 +34,8 @@ def channels_load_more():
     offset = (page - 1) * limit
     sysSettings = cachedDbCalls.getSystemSettings()
     
-    query = Channel.Channel.query.with_entities(
-        Channel.Channel.id,
-        Channel.Channel.owningUser,
-        Channel.Channel.channelName,
-        Channel.Channel.channelLoc,
-        Channel.Channel.views,
-        Channel.Channel.imageLocation,
-        Channel.Channel.private
-    ).filter_by(private=False)
-    
-    if sysSettings.showEmptyTables is False:
-        video_exists = db.session.query(RecordedVideo.RecordedVideo.id).filter(
-            RecordedVideo.RecordedVideo.channelID == Channel.Channel.id,
-            RecordedVideo.RecordedVideo.pending == False,
-            RecordedVideo.RecordedVideo.published == True
-        ).exists()
-        query = query.filter(video_exists)
-    query = query.order_by(Channel.Channel.channelName)
-    channelList = query.offset(offset).limit(limit).all()
+    channelList = cachedDbCalls.getPublicChannels(sysSettings.showEmptyTables)
+    channelList = channelList[offset:offset+limit]
     
     template_str = """
     {% import "themes/" + sysSettings.systemTheme + "/macros/cards.html" as cards with context %}

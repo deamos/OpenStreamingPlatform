@@ -176,6 +176,33 @@ def getAllChannels() -> list:
 
 
 @cache.memoize(timeout=60)
+def getPublicChannels(showEmptyTables: bool = False) -> list:
+    """Get all Cached Public Channels and return. If showEmptyTables is False,
+    only returns channels that have at least one published, non-pending video.
+    """
+    query = Channel.Channel.query.with_entities(
+        Channel.Channel.id,
+        Channel.Channel.owningUser,
+        Channel.Channel.channelName,
+        Channel.Channel.channelLoc,
+        Channel.Channel.views,
+        Channel.Channel.imageLocation,
+        Channel.Channel.private
+    ).filter_by(private=False)
+    
+    if showEmptyTables is False:
+        video_exists = db.session.query(RecordedVideo.RecordedVideo.id).filter(
+            RecordedVideo.RecordedVideo.channelID == Channel.Channel.id,
+            RecordedVideo.RecordedVideo.pending == False,
+            RecordedVideo.RecordedVideo.published == True
+        ).exists()
+        query = query.filter(video_exists)
+        
+    query = query.order_by(Channel.Channel.channelName)
+    return query.all()
+
+
+@cache.memoize(timeout=60)
 def getChannel(channelID: int) -> Union[list, None]:
     """Returns Cached Data on a given Channel
 
