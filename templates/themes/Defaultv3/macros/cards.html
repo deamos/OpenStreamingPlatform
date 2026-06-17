@@ -69,9 +69,7 @@
             {{ core_ui.views_badge(video.views) }}
             {{ core_ui.length_badge(video.length) }}
         </div>
-        <div class="streamCard-date">
-            {{ core_ui.date_badge(video.videoDate) }}
-        </div>
+
         <a href="/play/{{ video.uuid or video.id | get_video_uuid }}">
             <img class="streamCard-thumb lazy" 
                 src="/static/img/video-placeholder.jpg" 
@@ -120,9 +118,7 @@
             {{ core_ui.views_badge(clip.views) }}
             {{ core_ui.length_badge(clip.length) }}
         </div>
-        <div class="streamCard-date">
-            {{ core_ui.date_badge(clip.clipDate) }}
-        </div>
+
         <a href="/clip/{{ clip.uuid or clip.id | get_clip_uuid }}">
             <img class="streamCard-thumb lazy" 
                 src="/static/img/video-placeholder.jpg" 

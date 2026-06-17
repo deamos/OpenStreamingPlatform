@@ -244,15 +244,13 @@ def view_page(loc):
                     + requestedChannel.channelLoc
                 )
 
-            clipsList = cachedDbCalls.getAllClipsForChannel_View(requestedChannel.id)
-            # for vid in requestedChannel.recordedVideo:
-            #    for clip in vid.clips:
-            #        if clip.published is True:
-            #            clipsList.append(clip)
-            clipsList.sort(key=lambda x: x.views, reverse=True)
+            clipsList = RecordedVideo.Clips.query.filter_by(
+                channelID=requestedChannel.id, published=True
+            ).order_by(RecordedVideo.Clips.views.desc()).limit(15).all()
 
-            videoList = cachedDbCalls.getAllVideo_View(requestedChannel.id)
-            videoList.sort(key=lambda x: x.views, reverse=True)
+            videoList = RecordedVideo.RecordedVideo.query.filter_by(
+                channelID=requestedChannel.id, pending=False, published=True
+            ).order_by(RecordedVideo.RecordedVideo.videoDate.desc()).limit(15).all()
 
             subState = False
             if current_user.is_authenticated:

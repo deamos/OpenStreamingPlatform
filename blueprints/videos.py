@@ -31,18 +31,24 @@ def videos_page():
 @videos_bp.route("/load")
 def videos_load_more():
     page = request.args.get("page", 2, type=int)
+    channelId = request.args.get("channelId", type=int)
     limit = 15
     offset = (page - 1) * limit
     sysSettings = cachedDbCalls.getSystemSettings()
     
-    query = RecordedVideo.RecordedVideo.query.filter_by(pending=False, published=True).join(
-        Channel.Channel,
-        and_(
-            Channel.Channel.id == RecordedVideo.RecordedVideo.channelID,
-            Channel.Channel.protected == False,
-            Channel.Channel.private == False
+    query = RecordedVideo.RecordedVideo.query.filter_by(pending=False, published=True)
+    if channelId is not None:
+        query = query.filter_by(channelID=channelId)
+    else:
+        query = query.join(
+            Channel.Channel,
+            and_(
+                Channel.Channel.id == RecordedVideo.RecordedVideo.channelID,
+                Channel.Channel.protected == False,
+                Channel.Channel.private == False
+            )
         )
-    ).order_by(RecordedVideo.RecordedVideo.videoDate.desc())
+    query = query.order_by(RecordedVideo.RecordedVideo.videoDate.desc())
     
     videoList = query.offset(offset).limit(limit).all()
     

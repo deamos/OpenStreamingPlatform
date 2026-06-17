@@ -1002,10 +1002,12 @@ a:active {
 
 .streamCard-thumbnail .streamCard-date {
   position: absolute;
+  top: auto;
   bottom: 8px;
   right: 8px;
   z-index: 2;
   margin: 0;
+  margin-top: 0;
   padding: 0;
 }
 

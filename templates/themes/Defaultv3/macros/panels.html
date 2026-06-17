@@ -274,10 +274,10 @@
                     var newItems = Array.from(tempDiv.children);
                     newItems.forEach(function(item) {
                         listElement.appendChild(item);
-                        if (typeof list_{{ listClass }} !== 'undefined' && list_{{ listClass }}) {
-                            list_{{ listClass }}.add(item);
-                        }
                     });
+                    if (typeof list_{{ listClass }} !== 'undefined' && list_{{ listClass }}) {
+                        list_{{ listClass }}.reIndex();
+                    }
                     page++;
                     lazyLoadInstance.update();
                     resetGifHover();
@@ -412,10 +412,10 @@
                     var newItems = Array.from(tempDiv.children);
                     newItems.forEach(function(item) {
                         listElement.appendChild(item);
-                        if (typeof list_{{ listClass }} !== 'undefined' && list_{{ listClass }}) {
-                            list_{{ listClass }}.add(item);
-                        }
                     });
+                    if (typeof list_{{ listClass }} !== 'undefined' && list_{{ listClass }}) {
+                        list_{{ listClass }}.reIndex();
+                    }
                     page++;
                     lazyLoadInstance.update();
                     resetGifHover();
@@ -591,10 +591,10 @@
                     var newItems = Array.from(tempDiv.children);
                     newItems.forEach(function(item) {
                         listElement.appendChild(item);
-                        if (typeof list_{{ videoListClass }} !== 'undefined' && list_{{ videoListClass }}) {
-                            list_{{ videoListClass }}.add(item);
-                        }
                     });
+                    if (typeof list_{{ videoListClass }} !== 'undefined' && list_{{ videoListClass }}) {
+                        list_{{ videoListClass }}.reIndex();
+                    }
                     page++;
                     lazyLoadInstance.update();
                     resetGifHover();
@@ -770,10 +770,10 @@
                     var newItems = Array.from(tempDiv.children);
                     newItems.forEach(function(item) {
                         listElement.appendChild(item);
-                        if (typeof list_{{ clipListClass }} !== 'undefined' && list_{{ clipListClass }}) {
-                            list_{{ clipListClass }}.add(item);
-                        }
                     });
+                    if (typeof list_{{ clipListClass }} !== 'undefined' && list_{{ clipListClass }}) {
+                        list_{{ clipListClass }}.reIndex();
+                    }
                     page++;
                     lazyLoadInstance.update();
                     resetGifHover();
@@ -3050,12 +3050,12 @@ function sortContent(channelId) {
 
         <!-- Videos Tab Content -->
         <div id="tab-videos" class="channel-tab-content">
-            {{ videos_panel(videoList, title="Videos", order=1, shadow=False, hideHeader=True) }}
+            {{ videos_panel(videoList, title="Videos", order=1, shadow=False, hideHeader=True, scrollLoad=True, loadUrl="/video/load?channelId=" ~ channelId) }}
         </div>
 
         <!-- Clips Tab Content -->
         <div id="tab-clips" class="channel-tab-content">
-            {{ clips_panel(clipsList, title="Clips", shadow=False, hideHeader=True) }}
+            {{ clips_panel(clipsList, title="Clips", shadow=False, hideHeader=True, scrollLoad=True, loadUrl="/clips/load?channelId=" ~ channelId) }}
         </div>
     </div>
 
