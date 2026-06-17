@@ -2,6 +2,7 @@ from flask import Blueprint, request, url_for, render_template, redirect, flash,
 from flask_security import current_user
 from sqlalchemy import and_
 
+from classes.shared import db
 from classes import Channel
 from classes import Stream
 from classes import subscriptions
@@ -20,13 +21,12 @@ def channels_page():
     
     query = Channel.Channel.query.filter_by(private=False)
     if sysSettings.showEmptyTables is False:
-        query = query.join(
-            RecordedVideo.RecordedVideo,
-            Channel.Channel.id == RecordedVideo.RecordedVideo.channelID
-        ).filter(
+        video_exists = db.session.query(RecordedVideo.RecordedVideo.id).filter(
+            RecordedVideo.RecordedVideo.channelID == Channel.Channel.id,
             RecordedVideo.RecordedVideo.pending == False,
             RecordedVideo.RecordedVideo.published == True
-        ).distinct()
+        ).exists()
+        query = query.filter(video_exists)
     query = query.order_by(Channel.Channel.channelName)
     channelList = query.limit(15).all()
     
@@ -44,13 +44,12 @@ def channels_load_more():
     
     query = Channel.Channel.query.filter_by(private=False)
     if sysSettings.showEmptyTables is False:
-        query = query.join(
-            RecordedVideo.RecordedVideo,
-            Channel.Channel.id == RecordedVideo.RecordedVideo.channelID
-        ).filter(
+        video_exists = db.session.query(RecordedVideo.RecordedVideo.id).filter(
+            RecordedVideo.RecordedVideo.channelID == Channel.Channel.id,
             RecordedVideo.RecordedVideo.pending == False,
             RecordedVideo.RecordedVideo.published == True
-        ).distinct()
+        ).exists()
+        query = query.filter(video_exists)
     query = query.order_by(Channel.Channel.channelName)
     channelList = query.offset(offset).limit(limit).all()
     
