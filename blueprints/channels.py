@@ -19,7 +19,16 @@ channels_bp = Blueprint("channel", __name__, url_prefix="/channel")
 def channels_page():
     sysSettings = cachedDbCalls.getSystemSettings()
     
-    query = Channel.Channel.query.filter_by(private=False)
+    query = Channel.Channel.query.with_entities(
+        Channel.Channel.id,
+        Channel.Channel.owningUser,
+        Channel.Channel.channelName,
+        Channel.Channel.channelLoc,
+        Channel.Channel.views,
+        Channel.Channel.imageLocation,
+        Channel.Channel.private
+    ).filter_by(private=False)
+    
     if sysSettings.showEmptyTables is False:
         video_exists = db.session.query(RecordedVideo.RecordedVideo.id).filter(
             RecordedVideo.RecordedVideo.channelID == Channel.Channel.id,
@@ -42,7 +51,16 @@ def channels_load_more():
     offset = (page - 1) * limit
     sysSettings = cachedDbCalls.getSystemSettings()
     
-    query = Channel.Channel.query.filter_by(private=False)
+    query = Channel.Channel.query.with_entities(
+        Channel.Channel.id,
+        Channel.Channel.owningUser,
+        Channel.Channel.channelName,
+        Channel.Channel.channelLoc,
+        Channel.Channel.views,
+        Channel.Channel.imageLocation,
+        Channel.Channel.private
+    ).filter_by(private=False)
+    
     if sysSettings.showEmptyTables is False:
         video_exists = db.session.query(RecordedVideo.RecordedVideo.id).filter(
             RecordedVideo.RecordedVideo.channelID == Channel.Channel.id,
