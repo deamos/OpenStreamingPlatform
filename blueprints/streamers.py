@@ -3,7 +3,8 @@ from os import path, remove
 
 sys.path.append(path.dirname(path.dirname(path.abspath(__file__))))
 
-from flask import Blueprint, request, url_for, render_template, redirect, flash
+from flask import Blueprint, request, url_for, render_template, redirect, flash, render_template_string
+from sqlalchemy import or_
 
 from classes.shared import db
 from classes import settings
@@ -21,32 +22,76 @@ streamers_bp = Blueprint("streamers", __name__, url_prefix="/streamer")
 @streamers_bp.route("/")
 def streamers_page():
     sysSettings = cachedDbCalls.getSystemSettings()
-    streamerIDs = []
 
     if sysSettings.showEmptyTables:
-        for channel in db.session.query(Channel.Channel.owningUser).distinct():
-            if channel.owningUser not in streamerIDs:
-                streamerIDs.append(channel.owningUser)
+        query = Sec.User.query.join(
+            Channel.Channel,
+            Sec.User.id == Channel.Channel.owningUser
+        ).distinct()
     else:
-        openStreams = Stream.Stream.query.filter_by(active=True).all()
-        for stream in openStreams:
-            if stream.channel.owningUser not in streamerIDs:
-                streamerIDs.append(stream.channel.owningUser)
-        for recordedVidInstance in db.session.query(
-            RecordedVideo.RecordedVideo.owningUser
-        ).distinct():
-            if recordedVidInstance.owningUser not in streamerIDs:
-                streamerIDs.append(recordedVidInstance.owningUser)
+        stream_owner_subquery = db.session.query(Channel.Channel.owningUser).join(
+            Stream.Stream, Channel.Channel.id == Stream.Stream.linkedChannel
+        ).filter(Stream.Stream.active == True).subquery()
 
-    streamerList = []
-    for userID in streamerIDs:
-        userQuery = Sec.User.query.filter_by(id=userID).first()
-        if userQuery is not None:
-            streamerList.append(userQuery)
+        video_owner_subquery = db.session.query(RecordedVideo.RecordedVideo.owningUser).filter(
+            RecordedVideo.RecordedVideo.pending == False,
+            RecordedVideo.RecordedVideo.published == True
+        ).subquery()
+
+        query = Sec.User.query.filter(
+            or_(
+                Sec.User.id.in_(stream_owner_subquery),
+                Sec.User.id.in_(video_owner_subquery)
+            )
+        )
+
+    query = query.order_by(Sec.User.username)
+    streamerList = query.limit(15).all()
 
     return render_template(
         themes.checkOverride("streamers.html"), streamerList=streamerList
     )
+
+
+@streamers_bp.route("/load")
+def streamers_load_more():
+    page = request.args.get("page", 2, type=int)
+    limit = 15
+    offset = (page - 1) * limit
+    sysSettings = cachedDbCalls.getSystemSettings()
+
+    if sysSettings.showEmptyTables:
+        query = Sec.User.query.join(
+            Channel.Channel,
+            Sec.User.id == Channel.Channel.owningUser
+        ).distinct()
+    else:
+        stream_owner_subquery = db.session.query(Channel.Channel.owningUser).join(
+            Stream.Stream, Channel.Channel.id == Stream.Stream.linkedChannel
+        ).filter(Stream.Stream.active == True).subquery()
+
+        video_owner_subquery = db.session.query(RecordedVideo.RecordedVideo.owningUser).filter(
+            RecordedVideo.RecordedVideo.pending == False,
+            RecordedVideo.RecordedVideo.published == True
+        ).subquery()
+
+        query = Sec.User.query.filter(
+            or_(
+                Sec.User.id.in_(stream_owner_subquery),
+                Sec.User.id.in_(video_owner_subquery)
+            )
+        )
+
+    query = query.order_by(Sec.User.username)
+    streamerList = query.offset(offset).limit(limit).all()
+
+    template_str = """
+    {% import "themes/" + sysSettings.systemTheme + "/macros/cards.html" as cards with context %}
+    {% for streamer in streamerList %}
+        {{ cards.streamer_card(streamer) }}
+    {% endfor %}
+    """
+    return render_template_string(template_str, streamerList=streamerList, sysSettings=sysSettings)
 
 
 @streamers_bp.route("/<userUUID>/")

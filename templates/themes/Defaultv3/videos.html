@@ -15,5 +15,5 @@
 {% endblock %}
 
 {% block body %}
-{{ panels.videos_panel(videoList, title="Videos") }}
+{{ panels.videos_panel(videoList, title="Videos", scrollLoad=True, loadUrl="/video/load") }}
 {% endblock %}

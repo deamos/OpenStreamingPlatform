@@ -16,5 +16,5 @@
 {% endblock %}
 
 {% block body %}
-{{ panels.channels_panel(channelList) }}
+{{ panels.channels_panel(channelList, scrollLoad=True, loadUrl="/channel/load") }}
 {% endblock %}

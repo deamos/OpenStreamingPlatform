@@ -83,15 +83,91 @@
 </div>
 {% endmacro %}
 
-{% macro streamer_panel(streamerList, title="Streamers" ) %}
-<div class="streamer-container insetBoxShadow">
+{% macro streamer_panel(streamerList, title="Streamers", scrollLoad=False, loadUrl=None) %}
+{%- set streamerListClass = '' | generateRandomString %}
+<div id="{{ streamerListClass }}" class="streamer-container insetBoxShadow">
   <h3 class="textShadow"><b>{{ title }}</b></h3>
-  <ul id="streamerList" class="itemList d-flex flex-wrap justify-content-md-start justify-content-evenly" style="width:100%">
+  <ul id="streamerList" class="itemList d-flex flex-wrap justify-content-md-start justify-content-evenly list" style="width:100%">
   {% for streamer in streamerList %}
     {{ cards.streamer_card(streamer) }}
   {% endfor %}
   </ul>
 </div>
+
+{% if scrollLoad %}
+<script>
+(function() {
+    var page = 2;
+    var loading = false;
+    var hasMore = true;
+    var container = document.getElementById('{{ streamerListClass }}');
+    var listElement = container.querySelector('.list');
+    var scrollContainer = null;
+    
+    var parent = container.parentElement;
+    while (parent && parent !== document.documentElement && parent !== document.body) {
+        var style = window.getComputedStyle(parent);
+        var overflowY = style.getPropertyValue('overflow-y') || style.getPropertyValue('overflow');
+        if (overflowY === 'auto' || overflowY === 'scroll') {
+            scrollContainer = parent;
+            break;
+        }
+        parent = parent.parentElement;
+    }
+    if (!scrollContainer) {
+        scrollContainer = window;
+    }
+
+    function checkScroll() {
+        if (loading || !hasMore) return;
+        
+        var triggerHeight = 200;
+        var scrollHeight, scrollTop, clientHeight;
+        
+        if (scrollContainer === window) {
+            scrollHeight = document.documentElement.scrollHeight;
+            scrollTop = window.scrollY || window.pageYOffset;
+            clientHeight = window.innerHeight;
+        } else {
+            scrollHeight = scrollContainer.scrollHeight;
+            scrollTop = scrollContainer.scrollTop;
+            clientHeight = scrollContainer.clientHeight;
+        }
+        
+        if (scrollHeight - scrollTop - clientHeight < triggerHeight) {
+            loading = true;
+            var url = '{{ loadUrl }}?page=' + page;
+            $.get(url, function(data) {
+                if (data.trim() === '') {
+                    hasMore = false;
+                } else {
+                    var tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = data;
+                    var newItems = Array.from(tempDiv.children);
+                    newItems.forEach(function(item) {
+                        listElement.appendChild(item);
+                    });
+                    page++;
+                    lazyLoadInstance.update();
+                    resetGifHover();
+                    
+                    setTimeout(checkScroll, 200);
+                }
+                loading = false;
+            });
+        }
+    }
+
+    if (scrollContainer === window) {
+        window.addEventListener('scroll', checkScroll);
+    } else {
+        scrollContainer.addEventListener('scroll', checkScroll);
+    }
+    
+    setTimeout(checkScroll, 500);
+})();
+</script>
+{% endif %}
 {% endmacro %}
 
 {% macro users_panel(streamerList, title="Users" ) %}
@@ -105,7 +181,7 @@
 </div>
 {% endmacro %}
 
-{% macro channels_panel(channelList, title="Channels" ) %}
+{% macro channels_panel(channelList, title="Channels", scrollLoad=False, loadUrl=None) %}
 {%- set listClass = '' | generateRandomString %}
 <div id="{{ listClass }}" class="channels-container insetBoxShadow">
   <h3 class="textShadow"><b>{{ title }}</b></h3>
@@ -116,27 +192,116 @@
       {% endif %}
   {% endfor %}
   </ul>
+  {% if not scrollLoad %}
   <ul id="paging_{{ listClass }}" class="pagination justify-content-center panel-pagination"></ul>
+  {% endif %}
 </div>
 <script>
     list_{{ listClass }}_options = {
         valueNames: ['list_channelName', 'list_channelOwner'],
+        {% if scrollLoad %}
+        page: 99999,
+        pagination: false
+        {% else %}
         page: 10,
         pagination: true
+        {% endif %}
     };
     var list_{{ listClass }} = new List('{{listClass}}', list_{{ listClass }}_options);
+    {% if not scrollLoad %}
     if (list_{{ listClass }}.items.length < 10) {
         document.getElementById('paging_{{ listClass }}').style.display = "none";
     }
+    {% endif %}
     list_{{ listClass }}.on('updated', function(list) {
         lazyLoadInstance.update();
         resetGifHover();
+        {% if not scrollLoad %}
         document.getElementById('{{ listClass }}').scrollIntoView();
+        {% endif %}
     })
 </script>
+
+{% if scrollLoad %}
+<script>
+(function() {
+    var page = 2;
+    var loading = false;
+    var hasMore = true;
+    var container = document.getElementById('{{ listClass }}');
+    var listElement = container.querySelector('.list');
+    var scrollContainer = null;
+    
+    var parent = container.parentElement;
+    while (parent && parent !== document.documentElement && parent !== document.body) {
+        var style = window.getComputedStyle(parent);
+        var overflowY = style.getPropertyValue('overflow-y') || style.getPropertyValue('overflow');
+        if (overflowY === 'auto' || overflowY === 'scroll') {
+            scrollContainer = parent;
+            break;
+        }
+        parent = parent.parentElement;
+    }
+    if (!scrollContainer) {
+        scrollContainer = window;
+    }
+
+    function checkScroll() {
+        if (loading || !hasMore) return;
+        
+        var triggerHeight = 200;
+        var scrollHeight, scrollTop, clientHeight;
+        
+        if (scrollContainer === window) {
+            scrollHeight = document.documentElement.scrollHeight;
+            scrollTop = window.scrollY || window.pageYOffset;
+            clientHeight = window.innerHeight;
+        } else {
+            scrollHeight = scrollContainer.scrollHeight;
+            scrollTop = scrollContainer.scrollTop;
+            clientHeight = scrollContainer.clientHeight;
+        }
+        
+        if (scrollHeight - scrollTop - clientHeight < triggerHeight) {
+            loading = true;
+            var url = '{{ loadUrl }}?page=' + page;
+            $.get(url, function(data) {
+                if (data.trim() === '') {
+                    hasMore = false;
+                } else {
+                    var tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = data;
+                    var newItems = Array.from(tempDiv.children);
+                    newItems.forEach(function(item) {
+                        listElement.appendChild(item);
+                        if (typeof list_{{ listClass }} !== 'undefined' && list_{{ listClass }}) {
+                            list_{{ listClass }}.add(item);
+                        }
+                    });
+                    page++;
+                    lazyLoadInstance.update();
+                    resetGifHover();
+                    
+                    setTimeout(checkScroll, 200);
+                }
+                loading = false;
+            });
+        }
+    }
+
+    if (scrollContainer === window) {
+        window.addEventListener('scroll', checkScroll);
+    } else {
+        scrollContainer.addEventListener('scroll', checkScroll);
+    }
+    
+    setTimeout(checkScroll, 500);
+})();
+</script>
+{% endif %}
 {% endmacro %}
 
-{% macro clips_panel(clipList, title="Clips") %}
+{% macro clips_panel(clipList, title="Clips", scrollLoad=False, loadUrl=None) %}
 {%- set listClass = '' | generateRandomString %}
 <div id="{{ listClass }}" class="clips-container insetBoxShadow">
   <h3 class="textShadow"><b>{{ title }}</b></h3>
@@ -152,7 +317,9 @@
         {{ cards.clip_card(clip) }}
       {% endfor %}
       </ul>
+      {% if not scrollLoad %}
       <ul id="paging_{{ listClass }}" class="pagination justify-content-center panel-pagination"></ul>
+      {% endif %}
   {% else %}
       <div class="no-streams-placeholder d-flex flex-column align-items-center justify-content-center text-center p-5 my-4">
           <div class="placeholder-icon-wrap mb-4">
@@ -170,23 +337,110 @@
 <script>
     list_{{ listClass }}_options = {
         valueNames: ['list-clipName', 'list-clipViews', 'list-clipTopic'],
+        {% if scrollLoad %}
+        page: 99999,
+        pagination: false
+        {% else %}
         page: 10,
         pagination: true
+        {% endif %}
     };
     var list_{{ listClass }} = new List('{{listClass}}', list_{{ listClass }}_options);
+    {% if not scrollLoad %}
     if (list_{{ listClass }}.items.length < 10) {
         document.getElementById('paging_{{ listClass }}').style.display = "none";
     }
+    {% endif %}
     list_{{ listClass }}.on('updated', function(list) {
         lazyLoadInstance.update();
         resetGifHover();
+        {% if not scrollLoad %}
         document.getElementById('{{ listClass }}').scrollIntoView();
+        {% endif %}
     })
 </script>
+
+{% if scrollLoad %}
+<script>
+(function() {
+    var page = 2;
+    var loading = false;
+    var hasMore = true;
+    var container = document.getElementById('{{ listClass }}');
+    var listElement = container.querySelector('.list');
+    var scrollContainer = null;
+    
+    var parent = container.parentElement;
+    while (parent && parent !== document.documentElement && parent !== document.body) {
+        var style = window.getComputedStyle(parent);
+        var overflowY = style.getPropertyValue('overflow-y') || style.getPropertyValue('overflow');
+        if (overflowY === 'auto' || overflowY === 'scroll') {
+            scrollContainer = parent;
+            break;
+        }
+        parent = parent.parentElement;
+    }
+    if (!scrollContainer) {
+        scrollContainer = window;
+    }
+
+    function checkScroll() {
+        if (loading || !hasMore) return;
+        
+        var triggerHeight = 200;
+        var scrollHeight, scrollTop, clientHeight;
+        
+        if (scrollContainer === window) {
+            scrollHeight = document.documentElement.scrollHeight;
+            scrollTop = window.scrollY || window.pageYOffset;
+            clientHeight = window.innerHeight;
+        } else {
+            scrollHeight = scrollContainer.scrollHeight;
+            scrollTop = scrollContainer.scrollTop;
+            clientHeight = scrollContainer.clientHeight;
+        }
+        
+        if (scrollHeight - scrollTop - clientHeight < triggerHeight) {
+            loading = true;
+            var url = '{{ loadUrl }}?page=' + page;
+            $.get(url, function(data) {
+                if (data.trim() === '') {
+                    hasMore = false;
+                } else {
+                    var tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = data;
+                    var newItems = Array.from(tempDiv.children);
+                    newItems.forEach(function(item) {
+                        listElement.appendChild(item);
+                        if (typeof list_{{ listClass }} !== 'undefined' && list_{{ listClass }}) {
+                            list_{{ listClass }}.add(item);
+                        }
+                    });
+                    page++;
+                    lazyLoadInstance.update();
+                    resetGifHover();
+                    
+                    setTimeout(checkScroll, 200);
+                }
+                loading = false;
+            });
+        }
+    }
+
+    if (scrollContainer === window) {
+        window.addEventListener('scroll', checkScroll);
+    } else {
+        scrollContainer.addEventListener('scroll', checkScroll);
+    }
+    
+    setTimeout(checkScroll, 500);
+})();
+</script>
+{% endif %}
 {% endif %}
 {% endmacro %}
 
-{% macro videos_panel(videoList, title="Videos", order=0, heightOverride=False, justification="start", shadow=True, hideHeader=False) %}
+{% macro videos_panel(videoList, title="Videos", order=0, heightOverride=False, justification="start", shadow=True, hideHeader=False, scrollLoad=False, loadUrl=None) %}
 {%- set videoListClass = '' | generateRandomString %}
 <div id="{{ videoListClass }}" class="videos-container {% if shadow == True %}boxShadow{% endif %} {% if heightOverride == True %}h-100{% endif %}">
   
@@ -242,7 +496,9 @@
               {% endif %}
           {% endfor %}
       </ul>
+      {% if not scrollLoad %}
       <ul id="paging_{{ videoListClass }}" class="pagination justify-content-center panel-pagination"></ul>
+      {% endif %}
   {% else %}
       <div class="no-streams-placeholder d-flex flex-column align-items-center justify-content-center text-center p-5 my-4">
           <div class="placeholder-icon-wrap mb-4">
@@ -260,23 +516,110 @@
 <script>
     list_{{ videoListClass }}_options = {
         valueNames: ['list-videoName', 'list-videoViews', 'list-videoDate', 'list-videoTopic'],
+        {% if scrollLoad %}
+        page: 99999,
+        pagination: false
+        {% else %}
         page: 15,
         pagination: true
+        {% endif %}
     };
     var list_{{ videoListClass }} = new List('{{videoListClass}}', list_{{ videoListClass }}_options);
+    {% if not scrollLoad %}
     if (list_{{ videoListClass }}.items.length <= 10) {
         document.getElementById('paging_{{ videoListClass }}').style.display = "none";
     }
+    {% endif %}
     list_{{ videoListClass }}.on('updated', function(list) {
         lazyLoadInstance.update();
         resetGifHover();
+        {% if not scrollLoad %}
         document.getElementById('{{ videoListClass }}').scrollIntoView();
+        {% endif %}
     })
 </script>
+
+{% if scrollLoad %}
+<script>
+(function() {
+    var page = 2;
+    var loading = false;
+    var hasMore = true;
+    var container = document.getElementById('{{ videoListClass }}');
+    var listElement = container.querySelector('.list');
+    var scrollContainer = null;
+    
+    var parent = container.parentElement;
+    while (parent && parent !== document.documentElement && parent !== document.body) {
+        var style = window.getComputedStyle(parent);
+        var overflowY = style.getPropertyValue('overflow-y') || style.getPropertyValue('overflow');
+        if (overflowY === 'auto' || overflowY === 'scroll') {
+            scrollContainer = parent;
+            break;
+        }
+        parent = parent.parentElement;
+    }
+    if (!scrollContainer) {
+        scrollContainer = window;
+    }
+
+    function checkScroll() {
+        if (loading || !hasMore) return;
+        
+        var triggerHeight = 200;
+        var scrollHeight, scrollTop, clientHeight;
+        
+        if (scrollContainer === window) {
+            scrollHeight = document.documentElement.scrollHeight;
+            scrollTop = window.scrollY || window.pageYOffset;
+            clientHeight = window.innerHeight;
+        } else {
+            scrollHeight = scrollContainer.scrollHeight;
+            scrollTop = scrollContainer.scrollTop;
+            clientHeight = scrollContainer.clientHeight;
+        }
+        
+        if (scrollHeight - scrollTop - clientHeight < triggerHeight) {
+            loading = true;
+            var url = '{{ loadUrl }}?page=' + page;
+            $.get(url, function(data) {
+                if (data.trim() === '') {
+                    hasMore = false;
+                } else {
+                    var tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = data;
+                    var newItems = Array.from(tempDiv.children);
+                    newItems.forEach(function(item) {
+                        listElement.appendChild(item);
+                        if (typeof list_{{ videoListClass }} !== 'undefined' && list_{{ videoListClass }}) {
+                            list_{{ videoListClass }}.add(item);
+                        }
+                    });
+                    page++;
+                    lazyLoadInstance.update();
+                    resetGifHover();
+                    
+                    setTimeout(checkScroll, 200);
+                }
+                loading = false;
+            });
+        }
+    }
+
+    if (scrollContainer === window) {
+        window.addEventListener('scroll', checkScroll);
+    } else {
+        scrollContainer.addEventListener('scroll', checkScroll);
+    }
+    
+    setTimeout(checkScroll, 500);
+})();
+</script>
+{% endif %}
 {% endif %}
 {% endmacro %}
 
-{% macro clips_panel(clipsList, title="Clips", order=0, heightOverride=False, justification="start", shadow=True, hideHeader=False) %}
+{% macro clips_panel(clipsList, title="Clips", order=0, heightOverride=False, justification="start", shadow=True, hideHeader=False, scrollLoad=False, loadUrl=None) %}
 {%- set clipListClass = '' | generateRandomString %}
 <div id="{{ clipListClass }}" class="clips-container {% if shadow == True %}boxShadow{% endif %} {% if heightOverride == True %}h-100{% endif %}">
   
@@ -332,7 +675,9 @@
               {% endif %}
           {% endfor %}
       </ul>
+      {% if not scrollLoad %}
       <ul id="paging_{{ clipListClass }}" class="pagination justify-content-center panel-pagination"></ul>
+      {% endif %}
   {% else %}
       <div class="no-streams-placeholder d-flex flex-column align-items-center justify-content-center text-center p-5 my-4">
           <div class="placeholder-icon-wrap mb-4">
@@ -350,19 +695,106 @@
 <script>
     list_{{ clipListClass }}_options = {
         valueNames: ['list-clipName', 'list-clipViews', 'list-clipDate'],
+        {% if scrollLoad %}
+        page: 99999,
+        pagination: false
+        {% else %}
         page: 10,
         pagination: true
+        {% endif %}
     };
     var list_{{ clipListClass }} = new List('{{clipListClass}}', list_{{ clipListClass }}_options);
+    {% if not scrollLoad %}
     if (list_{{ clipListClass }}.items.length <= 10) {
         document.getElementById('paging_{{ clipListClass }}').style.display = "none";
     }
+    {% endif %}
     list_{{ clipListClass }}.on('updated', function (list) {
         lazyLoadInstance.update();
         resetGifHover();
+        {% if not scrollLoad %}
         document.getElementById('{{ clipListClass }}').scrollIntoView();
+        {% endif %}
     })
 </script>
+
+{% if scrollLoad %}
+<script>
+(function() {
+    var page = 2;
+    var loading = false;
+    var hasMore = true;
+    var container = document.getElementById('{{ clipListClass }}');
+    var listElement = container.querySelector('.list');
+    var scrollContainer = null;
+    
+    var parent = container.parentElement;
+    while (parent && parent !== document.documentElement && parent !== document.body) {
+        var style = window.getComputedStyle(parent);
+        var overflowY = style.getPropertyValue('overflow-y') || style.getPropertyValue('overflow');
+        if (overflowY === 'auto' || overflowY === 'scroll') {
+            scrollContainer = parent;
+            break;
+        }
+        parent = parent.parentElement;
+    }
+    if (!scrollContainer) {
+        scrollContainer = window;
+    }
+
+    function checkScroll() {
+        if (loading || !hasMore) return;
+        
+        var triggerHeight = 200;
+        var scrollHeight, scrollTop, clientHeight;
+        
+        if (scrollContainer === window) {
+            scrollHeight = document.documentElement.scrollHeight;
+            scrollTop = window.scrollY || window.pageYOffset;
+            clientHeight = window.innerHeight;
+        } else {
+            scrollHeight = scrollContainer.scrollHeight;
+            scrollTop = scrollContainer.scrollTop;
+            clientHeight = scrollContainer.clientHeight;
+        }
+        
+        if (scrollHeight - scrollTop - clientHeight < triggerHeight) {
+            loading = true;
+            var url = '{{ loadUrl }}?page=' + page;
+            $.get(url, function(data) {
+                if (data.trim() === '') {
+                    hasMore = false;
+                } else {
+                    var tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = data;
+                    var newItems = Array.from(tempDiv.children);
+                    newItems.forEach(function(item) {
+                        listElement.appendChild(item);
+                        if (typeof list_{{ clipListClass }} !== 'undefined' && list_{{ clipListClass }}) {
+                            list_{{ clipListClass }}.add(item);
+                        }
+                    });
+                    page++;
+                    lazyLoadInstance.update();
+                    resetGifHover();
+                    
+                    setTimeout(checkScroll, 200);
+                }
+                loading = false;
+            });
+        }
+    }
+
+    if (scrollContainer === window) {
+        window.addEventListener('scroll', checkScroll);
+    } else {
+        scrollContainer.addEventListener('scroll', checkScroll);
+    }
+    
+    setTimeout(checkScroll, 500);
+})();
+</script>
+{% endif %}
 {% endif %}
 {% endmacro %}
 

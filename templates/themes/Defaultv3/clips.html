@@ -15,5 +15,5 @@
 {% endblock %}
 
 {% block body %}
-{{ panels.clips_panel(clipList, title="Clips") }}
+{{ panels.clips_panel(clipList, title="Clips", scrollLoad=True, loadUrl="/clips/load") }}
 {% endblock %}

@@ -1,9 +1,11 @@
-from flask import Blueprint, request, url_for, render_template, redirect, flash
+from flask import Blueprint, request, url_for, render_template, redirect, flash, render_template_string
 from flask_security import current_user
+from sqlalchemy import and_
 
 from classes import Channel
 from classes import Stream
 from classes import subscriptions
+from classes import RecordedVideo
 
 from functions import themes
 from functions import cachedDbCalls
@@ -15,19 +17,50 @@ channels_bp = Blueprint("channel", __name__, url_prefix="/channel")
 @channels_bp.route("/")
 def channels_page():
     sysSettings = cachedDbCalls.getSystemSettings()
-
-    channelList = cachedDbCalls.getAllChannels()
-
+    
+    query = Channel.Channel.query.filter_by(private=False)
     if sysSettings.showEmptyTables is False:
-        channelListArray = []
-        for channel in channelList:
-            chanVidQuery = cachedDbCalls.getChannelVideos(channel.id)
-            if len(chanVidQuery) > 0:
-                channelListArray.append(channel)
-        channelList = channelListArray
+        query = query.join(
+            RecordedVideo.RecordedVideo,
+            Channel.Channel.id == RecordedVideo.RecordedVideo.channelID
+        ).filter(
+            RecordedVideo.RecordedVideo.pending == False,
+            RecordedVideo.RecordedVideo.published == True
+        ).distinct()
+    query = query.order_by(Channel.Channel.channelName)
+    channelList = query.limit(15).all()
+    
     return render_template(
         themes.checkOverride("channels.html"), channelList=channelList
     )
+
+
+@channels_bp.route("/load")
+def channels_load_more():
+    page = request.args.get("page", 2, type=int)
+    limit = 15
+    offset = (page - 1) * limit
+    sysSettings = cachedDbCalls.getSystemSettings()
+    
+    query = Channel.Channel.query.filter_by(private=False)
+    if sysSettings.showEmptyTables is False:
+        query = query.join(
+            RecordedVideo.RecordedVideo,
+            Channel.Channel.id == RecordedVideo.RecordedVideo.channelID
+        ).filter(
+            RecordedVideo.RecordedVideo.pending == False,
+            RecordedVideo.RecordedVideo.published == True
+        ).distinct()
+    query = query.order_by(Channel.Channel.channelName)
+    channelList = query.offset(offset).limit(limit).all()
+    
+    template_str = """
+    {% import "themes/" + sysSettings.systemTheme + "/macros/cards.html" as cards with context %}
+    {% for channel in channelList %}
+        {{ cards.channel_card(channel) }}
+    {% endfor %}
+    """
+    return render_template_string(template_str, channelList=channelList, sysSettings=sysSettings)
 
 
 @channels_bp.route("/<channelLoc>/")

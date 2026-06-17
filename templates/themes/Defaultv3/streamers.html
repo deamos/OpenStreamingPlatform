@@ -16,5 +16,5 @@
 {% endblock %}
 
 {% block body %}
-    {{ panels.streamer_panel(streamerList) }}
+    {{ panels.streamer_panel(streamerList, scrollLoad=True, loadUrl="/streamer/load") }}
 {% endblock %}
