@@ -136,7 +136,8 @@
         
         if (scrollHeight - scrollTop - clientHeight < triggerHeight) {
             loading = true;
-            var url = '{{ loadUrl }}?page=' + page;
+            var url = '{{ loadUrl }}';
+            url += (url.indexOf('?') >= 0 ? '&' : '?') + 'page=' + page;
             $.get(url, function(data) {
                 if (data.trim() === '') {
                     hasMore = false;
@@ -264,7 +265,8 @@
         
         if (scrollHeight - scrollTop - clientHeight < triggerHeight) {
             loading = true;
-            var url = '{{ loadUrl }}?page=' + page;
+            var url = '{{ loadUrl }}';
+            url += (url.indexOf('?') >= 0 ? '&' : '?') + 'page=' + page;
             $.get(url, function(data) {
                 if (data.trim() === '') {
                     hasMore = false;
@@ -402,7 +404,8 @@
         
         if (scrollHeight - scrollTop - clientHeight < triggerHeight) {
             loading = true;
-            var url = '{{ loadUrl }}?page=' + page;
+            var url = '{{ loadUrl }}';
+            url += (url.indexOf('?') >= 0 ? '&' : '?') + 'page=' + page;
             $.get(url, function(data) {
                 if (data.trim() === '') {
                     hasMore = false;
@@ -459,9 +462,9 @@
             Sort By
           </button>
           <ul class="dropdown-menu">
-            <li><a class="dropdown-item sort" href="#" data-sort="list-videoName">Name</a></li>
-            <li><a class="dropdown-item sort {% if order == 0 %} desc {% endif %}" href="#" data-sort="list-videoViews" {% if order == 0 %} data-default-order="desc" {% endif %}>Views</a></li>
-            <li><a class="dropdown-item sort {% if order == 1 %} desc {% endif %}" href="#" data-sort="list-videoDate" {% if order == 1 %} data-default-order="desc" {% endif %}>Date</a></li>
+            <li><a class="dropdown-item sort" href="javascript:void(0)" data-sort="list-videoName">Name</a></li>
+            <li><a class="dropdown-item sort {% if order == 0 %} desc {% endif %}" href="javascript:void(0)" data-sort="list-videoViews" {% if order == 0 %} data-default-order="desc" {% endif %}>Views</a></li>
+            <li><a class="dropdown-item sort {% if order == 1 %} desc {% endif %}" href="javascript:void(0)" data-sort="list-videoDate" {% if order == 1 %} data-default-order="desc" {% endif %}>Date</a></li>
           </ul>
         </div>
       </div>
@@ -478,9 +481,9 @@
             Sort By
           </button>
           <ul class="dropdown-menu">
-            <li><a class="dropdown-item sort" href="#" data-sort="list-videoName">Name</a></li>
-            <li><a class="dropdown-item sort {% if order == 0 %} desc {% endif %}" href="#" data-sort="list-videoViews" {% if order == 0 %} data-default-order="desc" {% endif %}>Views</a></li>
-            <li><a class="dropdown-item sort {% if order == 1 %} desc {% endif %}" href="#" data-sort="list-videoDate" {% if order == 1 %} data-default-order="desc" {% endif %}>Date</a></li>
+            <li><a class="dropdown-item sort" href="javascript:void(0)" data-sort="list-videoName">Name</a></li>
+            <li><a class="dropdown-item sort {% if order == 0 %} desc {% endif %}" href="javascript:void(0)" data-sort="list-videoViews" {% if order == 0 %} data-default-order="desc" {% endif %}>Views</a></li>
+            <li><a class="dropdown-item sort {% if order == 1 %} desc {% endif %}" href="javascript:void(0)" data-sort="list-videoDate" {% if order == 1 %} data-default-order="desc" {% endif %}>Date</a></li>
           </ul>
         </div>
       </div>
@@ -581,7 +584,8 @@
         
         if (scrollHeight - scrollTop - clientHeight < triggerHeight) {
             loading = true;
-            var url = '{{ loadUrl }}?page=' + page;
+            var url = '{{ loadUrl }}';
+            url += (url.indexOf('?') >= 0 ? '&' : '?') + 'page=' + page;
             $.get(url, function(data) {
                 if (data.trim() === '') {
                     hasMore = false;
@@ -638,9 +642,9 @@
             Sort By
           </button>
           <ul class="dropdown-menu">
-            <li><a class="dropdown-item sort" href="#" data-sort="list-clipName">Name</a></li>
-            <li><a class="dropdown-item sort {% if order == 0 %} desc {% endif %}" href="#" data-sort="list-clipViews" {% if order == 0 %} data-default-order="desc" {% endif %}>Views</a></li>
-            <li><a class="dropdown-item sort {% if order == 1 %} desc {% endif %}" href="#" data-sort="list-clipDate" {% if order == 1 %} data-default-order="desc" {% endif %}>Date</a></li>
+            <li><a class="dropdown-item sort" href="javascript:void(0)" data-sort="list-clipName">Name</a></li>
+            <li><a class="dropdown-item sort {% if order == 0 %} desc {% endif %}" href="javascript:void(0)" data-sort="list-clipViews" {% if order == 0 %} data-default-order="desc" {% endif %}>Views</a></li>
+            <li><a class="dropdown-item sort {% if order == 1 %} desc {% endif %}" href="javascript:void(0)" data-sort="list-clipDate" {% if order == 1 %} data-default-order="desc" {% endif %}>Date</a></li>
           </ul>
         </div>
       </div>
@@ -657,9 +661,9 @@
             Sort By
           </button>
           <ul class="dropdown-menu">
-            <li><a class="dropdown-item sort" href="#" data-sort="list-clipName">Name</a></li>
-            <li><a class="dropdown-item sort {% if order == 0 %} desc {% endif %}" href="#" data-sort="list-clipViews" {% if order == 0 %} data-default-order="desc" {% endif %}>Views</a></li>
-            <li><a class="dropdown-item sort {% if order == 1 %} desc {% endif %}" href="#" data-sort="list-clipDate" {% if order == 1 %} data-default-order="desc" {% endif %}>Date</a></li>
+            <li><a class="dropdown-item sort" href="javascript:void(0)" data-sort="list-clipName">Name</a></li>
+            <li><a class="dropdown-item sort {% if order == 0 %} desc {% endif %}" href="javascript:void(0)" data-sort="list-clipViews" {% if order == 0 %} data-default-order="desc" {% endif %}>Views</a></li>
+            <li><a class="dropdown-item sort {% if order == 1 %} desc {% endif %}" href="javascript:void(0)" data-sort="list-clipDate" {% if order == 1 %} data-default-order="desc" {% endif %}>Date</a></li>
           </ul>
         </div>
       </div>
@@ -760,7 +764,8 @@
         
         if (scrollHeight - scrollTop - clientHeight < triggerHeight) {
             loading = true;
-            var url = '{{ loadUrl }}?page=' + page;
+            var url = '{{ loadUrl }}';
+            url += (url.indexOf('?') >= 0 ? '&' : '?') + 'page=' + page;
             $.get(url, function(data) {
                 if (data.trim() === '') {
                     hasMore = false;
