@@ -201,8 +201,7 @@
     list_{{ listClass }}_options = {
         valueNames: ['list_channelName', 'list_channelOwner'],
         {% if scrollLoad %}
-        page: 99999,
-        pagination: false
+        page: 99999
         {% else %}
         page: 10,
         pagination: true
@@ -279,6 +278,7 @@
                     });
                     if (typeof list_{{ listClass }} !== 'undefined' && list_{{ listClass }}) {
                         list_{{ listClass }}.reIndex();
+                        list_{{ listClass }}.update();
                     }
                     page++;
                     lazyLoadInstance.update();
@@ -340,8 +340,7 @@
     list_{{ listClass }}_options = {
         valueNames: ['list-clipName', 'list-clipViews', 'list-clipTopic'],
         {% if scrollLoad %}
-        page: 99999,
-        pagination: false
+        page: 99999
         {% else %}
         page: 10,
         pagination: true
@@ -418,6 +417,7 @@
                     });
                     if (typeof list_{{ listClass }} !== 'undefined' && list_{{ listClass }}) {
                         list_{{ listClass }}.reIndex();
+                        list_{{ listClass }}.update();
                     }
                     page++;
                     lazyLoadInstance.update();
@@ -520,8 +520,7 @@
     list_{{ videoListClass }}_options = {
         valueNames: ['list-videoName', 'list-videoViews', 'list-videoDate', 'list-videoTopic'],
         {% if scrollLoad %}
-        page: 99999,
-        pagination: false
+        page: 99999
         {% else %}
         page: 15,
         pagination: true
@@ -598,6 +597,14 @@
                     });
                     if (typeof list_{{ videoListClass }} !== 'undefined' && list_{{ videoListClass }}) {
                         list_{{ videoListClass }}.reIndex();
+                        var activeSortEl = container.querySelector('.sort.asc, .sort.desc');
+                        if (activeSortEl) {
+                            var sortClass = activeSortEl.getAttribute('data-sort');
+                            var isDesc = activeSortEl.classList.contains('desc');
+                            list_{{ videoListClass }}.sort(sortClass, { order: isDesc ? 'desc' : 'asc' });
+                        } else {
+                            list_{{ videoListClass }}.update();
+                        }
                     }
                     page++;
                     lazyLoadInstance.update();
@@ -700,8 +707,7 @@
     list_{{ clipListClass }}_options = {
         valueNames: ['list-clipName', 'list-clipViews', 'list-clipDate'],
         {% if scrollLoad %}
-        page: 99999,
-        pagination: false
+        page: 99999
         {% else %}
         page: 10,
         pagination: true
@@ -778,6 +784,14 @@
                     });
                     if (typeof list_{{ clipListClass }} !== 'undefined' && list_{{ clipListClass }}) {
                         list_{{ clipListClass }}.reIndex();
+                        var activeSortEl = container.querySelector('.sort.asc, .sort.desc');
+                        if (activeSortEl) {
+                            var sortClass = activeSortEl.getAttribute('data-sort');
+                            var isDesc = activeSortEl.classList.contains('desc');
+                            list_{{ clipListClass }}.sort(sortClass, { order: isDesc ? 'desc' : 'asc' });
+                        } else {
+                            list_{{ clipListClass }}.update();
+                        }
                     }
                     page++;
                     lazyLoadInstance.update();
