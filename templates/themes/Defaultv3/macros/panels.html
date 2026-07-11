@@ -146,6 +146,10 @@
                     tempDiv.innerHTML = data;
                     var newItems = Array.from(tempDiv.children);
                     newItems.forEach(function(item) {
+                        var uuid = item.getAttribute('data-uuid');
+                        if (uuid && listElement.querySelector('[data-uuid="' + uuid + '"]')) {
+                            return;
+                        }
                         listElement.appendChild(item);
                     });
                     page++;
@@ -274,6 +278,10 @@
                     tempDiv.innerHTML = data;
                     var newItems = Array.from(tempDiv.children);
                     newItems.forEach(function(item) {
+                        var uuid = item.getAttribute('data-uuid');
+                        if (uuid && listElement.querySelector('[data-uuid="' + uuid + '"]')) {
+                            return;
+                        }
                         listElement.appendChild(item);
                     });
                     if (typeof list_{{ listClass }} !== 'undefined' && list_{{ listClass }}) {
@@ -413,6 +421,10 @@
                     tempDiv.innerHTML = data;
                     var newItems = Array.from(tempDiv.children);
                     newItems.forEach(function(item) {
+                        var uuid = item.getAttribute('data-uuid');
+                        if (uuid && listElement.querySelector('[data-uuid="' + uuid + '"]')) {
+                            return;
+                        }
                         listElement.appendChild(item);
                     });
                     if (typeof list_{{ listClass }} !== 'undefined' && list_{{ listClass }}) {
@@ -593,6 +605,10 @@
                     tempDiv.innerHTML = data;
                     var newItems = Array.from(tempDiv.children);
                     newItems.forEach(function(item) {
+                        var uuid = item.getAttribute('data-uuid');
+                        if (uuid && listElement.querySelector('[data-uuid="' + uuid + '"]')) {
+                            return;
+                        }
                         listElement.appendChild(item);
                     });
                     if (typeof list_{{ videoListClass }} !== 'undefined' && list_{{ videoListClass }}) {
@@ -780,6 +796,10 @@
                     tempDiv.innerHTML = data;
                     var newItems = Array.from(tempDiv.children);
                     newItems.forEach(function(item) {
+                        var uuid = item.getAttribute('data-uuid');
+                        if (uuid && listElement.querySelector('[data-uuid="' + uuid + '"]')) {
+                            return;
+                        }
                         listElement.appendChild(item);
                     });
                     if (typeof list_{{ clipListClass }} !== 'undefined' && list_{{ clipListClass }}) {
