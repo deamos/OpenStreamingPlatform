@@ -54,7 +54,7 @@
                 </div>
                 {% endif %}
 
-                <div id="channelDescriptionPanels" class="channel-description-panels mobile-hidden">
+                <div id="channelDescriptionPanels" class="channel-description-panels {% if channel.chatEnabled == True %}mobile-hidden{% endif %}">
                     {{ panels.channel_tabs_panel(channel.id, videoList, clipsList, channelPanelList, uploadTopics) }}
                 </div>
 
@@ -313,6 +313,7 @@
         }, 5000);
     </script>
 
+    <script>
         function switchMobileTab(tab) {
             if (tab === 'chat') {
                 $('#btn-mobile-tab-chat').addClass('active');
@@ -324,6 +325,9 @@
                 $('#btn-mobile-tab-chat').removeClass('active');
                 $('#channelDescriptionPanels').addClass('mobile-active').removeClass('mobile-hidden');
                 $('#sidePanel').addClass('mobile-hidden').removeClass('mobile-active');
+                if (typeof lazyLoadInstance !== 'undefined' && lazyLoadInstance && lazyLoadInstance.update) {
+                    lazyLoadInstance.update();
+                }
             }
         }
     </script>

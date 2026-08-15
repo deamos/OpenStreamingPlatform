@@ -2341,6 +2341,87 @@ select:focus {
   }
 }
 
+@media (max-width: 991px) {
+  .stream-info-bar,
+  .video-info-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    padding: 12px 14px !important;
+    gap: 10px !important;
+  }
+
+  .stream-info-bar > .stream-metadata,
+  .video-info-bar > .video-metadata {
+    width: 100% !important;
+    padding: 0 !important;
+  }
+
+  .stream-info-bar > .ms-auto,
+  .video-info-bar > .ms-auto {
+    width: 100% !important;
+    margin-left: 0 !important;
+    flex-wrap: wrap !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 8px 12px !important;
+    padding-top: 10px !important;
+    border-top: 1px solid var(--input-border) !important;
+  }
+
+  .stream-info-bar .video-control-panel,
+  .video-info-bar .video-control-panel {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+
+  .stream-info-bar .video-views-panel,
+  .video-info-bar .video-views-panel {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    flex-wrap: wrap !important;
+    gap: 12px !important;
+    font-size: 13px !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .channel-tabs-nav {
+    gap: 12px !important;
+    overflow-x: auto !important;
+    padding: 0 4px !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .channel-tab-item {
+    font-size: 14px !important;
+    padding: 8px 6px !important;
+    white-space: nowrap !important;
+  }
+
+  .itemList {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)) !important;
+    gap: 16px 12px !important;
+  }
+
+  .mobile-tabs-container {
+    margin-top: 10px;
+    border-radius: 8px;
+  }
+  
+  .mobile-tab-btn {
+    padding: 10px 8px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .itemList {
+    grid-template-columns: 1fr !important;
+  }
+}
+
 /* No Streams Placeholder styling */
 .no-streams-placeholder {
   background-color: var(--box1-background);
