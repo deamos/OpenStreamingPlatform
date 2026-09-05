@@ -1,4 +1,5 @@
-from flask import session
+from flask import session, request
+from urllib.parse import urlparse, urljoin
 from flask_security import current_user
 from flask_security.changeable import admin_change_password
 import datetime
@@ -228,3 +229,13 @@ def admin_force_reset(userId: int) -> bool:
             return True
     db.session.commit()
     return False
+
+def is_safe_url(target: str) -> bool:
+    if not target:
+        return False
+    # Guard against protocol-relative URLs and backslash evasion
+    if target.startswith(('//', '/' + chr(92), chr(92))):
+        return False
+    ref_url = urlparse(request.host_url)
+    test_url = urlparse(urljoin(request.host_url, target))
+    return test_url.scheme in ('http', 'https') and ref_url.netloc == test_url.netloc

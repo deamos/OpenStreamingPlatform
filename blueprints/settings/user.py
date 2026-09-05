@@ -270,8 +270,7 @@ def user_addInviteCode():
                         flash("Added Invite Code to Channel", "success")
                         if "redirectURL" in request.args:
                             redirect_url = request.args.get("redirectURL")
-                            # Only allow relative paths to prevent open redirect
-                            if redirect_url and redirect_url.startswith("/") and not redirect_url.startswith("//"):
+                            if redirect_url and securityFunc.is_safe_url(redirect_url):
                                 return redirect(redirect_url)
                     else:
                         flash("Invite Code Already Applied", "error")
