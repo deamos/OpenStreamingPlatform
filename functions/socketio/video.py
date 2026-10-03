@@ -499,7 +499,6 @@ def newClipCommentSocketIO(message):
                         "comment": comment,
                         "upvotes": 0,
                     }
-                    socketio.emit('newVideoCommentData', {'comment': comment_data}, room='clip-' + str(clipQuery.id))
                     socketio.emit('newClipCommentData', {'comment': comment_data}, room='clip-' + str(clipQuery.id))
             except Exception as e:
                 import logging
@@ -707,7 +706,6 @@ def deleteVideoCommentSocketIO(message):
                         + str(clipID),
                     )
 
-                    socketio.emit('deleteVideoCommentData', {'commentID': commentID}, room='clip-' + str(clipID))
                     socketio.emit('deleteClipCommentData', {'commentID': commentID}, room='clip-' + str(clipID))
                     cache.delete_memoized(cachedDbCalls.getClipCommentCount, clipID)
         db.session.commit()

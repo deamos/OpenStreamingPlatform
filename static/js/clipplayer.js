@@ -7,12 +7,10 @@ var easymdeClipEditor = new EasyMDE({ autoDownloadFontAwesome: false, spellCheck
 socket.on('connect', function () {
     console.log('Connected to SocketIO');
     socket.emit('getUpvoteTotal', {loc: clipID, vidType: 'clip'});
-    socket.emit('newVideoViewer', { data: "clip-" + clipID });
     socket.emit('newClipViewer', { data: "clip-" + clipID });
 });
 
 window.addEventListener('beforeunload', function () {
-    socket.emit('removeVideoViewer', { data: "clip-" + clipID });
     socket.emit('removeClipViewer', { data: "clip-" + clipID });
 });
 
@@ -136,11 +134,11 @@ socket.on('newClipCommentData', function (msg) {
     handleNewComment(msg.comment);
 });
 
-socket.on('newVideoCommentData', function (msg) {
-    handleNewComment(msg.comment);
-});
-
 function handleNewComment(comment) {
+    if (!comment || document.getElementById('vidComment-' + comment.id)) {
+        return;
+    }
+
     var emptyMessage = document.getElementById('emptyCommentsMessage');
     if (emptyMessage) {
         emptyMessage.style.display = 'none';
@@ -190,14 +188,9 @@ function deleteComment() {
     var commentId = document.getElementById('deleteCommentId').value;
     document.getElementById('deleteCommentId').value = '';
     socket.emit('deleteClipComment', { commentID: commentId });
-    socket.emit('deleteVideoComment', { commentID: commentId });
 }
 
 socket.on('deleteClipCommentData', function (msg) {
-    handleDeleteComment(msg.commentID);
-});
-
-socket.on('deleteVideoCommentData', function (msg) {
     handleDeleteComment(msg.commentID);
 });
 
