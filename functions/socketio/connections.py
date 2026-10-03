@@ -274,3 +274,15 @@ def handle_new_video_viewer(videoData):
 def handle_leaving_video_viewer(videoData):
     leave_room(videoData["data"])
     return "OK"
+
+
+@socketio.on("newClipViewer")
+def handle_new_clip_viewer(clipData):
+    join_room(clipData["data"])
+    return "OK"
+
+
+@socketio.on("removeClipViewer")
+def handle_leaving_clip_viewer(clipData):
+    leave_room(clipData["data"])
+    return "OK"

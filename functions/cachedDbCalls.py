@@ -1036,6 +1036,12 @@ def getVideoCommentCount(videoID: int) -> int:
     return videoCommentsQuery
 
 
+@cache.memoize(timeout=60)
+def getClipCommentCount(clipID: int) -> int:
+    clipCommentsQuery = comments.videoComments.query.filter_by(clipID=clipID).count()
+    return clipCommentsQuery
+
+
 @cache.memoize(timeout=120)
 def searchVideos(term: str) -> list:
     if term is not None:
@@ -1196,7 +1202,9 @@ def getClip(clipId: int) -> Union[dict, None]:
             RecordedVideo.Clips.description,
             RecordedVideo.Clips.thumbnailLocation,
             RecordedVideo.Clips.gifLocation,
-            RecordedVideo.Clips.published
+            RecordedVideo.Clips.published,
+            RecordedVideo.Clips.owningUser,
+            RecordedVideo.Clips.channelID
         )
         .first()    
     )

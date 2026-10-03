@@ -19,6 +19,7 @@ from classes import invites
 from classes import subscriptions
 from classes import webhook
 from classes import stickers
+from classes import comments
 
 from functions import videoFunc
 from functions import cachedDbCalls
@@ -59,10 +60,10 @@ def delete_channel(channelID: int) -> bool:
             channelLoc=channelQuery.channelLoc
         ).delete()
 
-        clipQuery = RecordedVideo.Clip.query.filter_by(
+        clipQuery = RecordedVideo.Clips.query.filter_by(
             channelID=channelQuery.id
         ).with_entities(
-            RecordedVideo.Clip.id
+            RecordedVideo.Clips.id
         ).all()
 
         for clip in clipQuery:

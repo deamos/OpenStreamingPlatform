@@ -252,7 +252,7 @@
                         <span id="upvoteTotalComments-{{ comment.id }}">{{ comment.upvotes|length }}</span>
                     </button>
                 {% endif %}
-                {% if video.owningUser == current_user.id or current_user.has_role('Admin') or comment.userID == current_user.id %}
+                {% if (video.owningUser if video is defined and video is not none else (clip.owningUser if clip is defined and clip is not none else None)) == current_user.id or current_user.has_role('Admin') or comment.userID == current_user.id %}
                     <button type="button" data-id="{{ comment.id }}" class="btn btn-sm btn-danger deleteComment" onclick="confirmDeleteComment('{{ comment.id }}');">
                         <i class="fas fa-trash-alt"></i>
                     </button>

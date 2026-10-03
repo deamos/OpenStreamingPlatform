@@ -263,6 +263,45 @@
 </script>
 {% endmacro %}
 
+{% macro add_clip_comment(clipID) %}
+<!--Add Clip Comments Modal-->
+<div class="modal fade" id="commentModal" tabindex="-1" role="dialog" aria-labelledby="commentModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content">
+      {% if current_user.is_authenticated == True %}
+      <form id="commentForm">
+        <div class="modal-body">
+          <div class="float-end">
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="form-group">
+            <label for="commentText" class="fs-5">Comment</label>
+            <textarea class="form-control" id="commentText" name="commentText" rows="3" maxlength="2048"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" data-bs-dismiss="modal" aria-label="Close">Close</button>
+          <button type="button" class="btn btn-primary" onclick="submitClipComment({{clipID}});" data-bs-dismiss="modal">Submit</button>
+        </div>
+      </form>
+      {% else %}
+      <div class="modal-body">
+        You must be logged in to post a comment. <br><br>
+        <a href="/login" class="btn btn-primary">Login</a>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Close</button>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+    var easymde_Comments = new EasyMDE({ autoDownloadFontAwesome: false, spellChecker: false, element: document.getElementById("commentText") });
+</script>
+{% endmacro %}
+
 {% macro add_oauth_provider() %}
 <div class="modal fade" id="newOauthModal" tabindex="-1" role="dialog" aria-labelledby="newOAuthModalTitle" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-lg" role="document">

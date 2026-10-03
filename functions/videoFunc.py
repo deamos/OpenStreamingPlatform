@@ -583,6 +583,13 @@ def deleteClip(clipID: int) -> bool:
 
         upvotes.clipUpvotes.query.filter_by(clipID=clipQuery.id).delete()
 
+        # Delete Comments Attached to Clip
+        clipCommentsQuery = comments.videoComments.query.filter_by(clipID=clipQuery.id).all()
+        for comment in clipCommentsQuery:
+            upvotes.commentUpvotes.query.filter_by(commentID=comment.id).delete()
+            db.session.delete(comment)
+        comments.videoComments.query.filter_by(clipID=clipQuery.id).delete()
+
         owningChannelQuery = cachedDbCalls.getClipChannelID(clipQuery.id)
         if owningChannelQuery is not None:
             channelQuery = cachedDbCalls.getChannel(owningChannelQuery)
@@ -597,6 +604,7 @@ def deleteClip(clipID: int) -> bool:
 
         # Invalidate cache for the specific clip and the parent video's clips
         cache.delete_memoized(cachedDbCalls.getClip, clipID)
+        cache.delete_memoized(cachedDbCalls.getClipCommentCount, clipID)
         if parentVideoID is not None:
             cache.delete_memoized(cachedDbCalls.getClipsForVideo, parentVideoID)
 

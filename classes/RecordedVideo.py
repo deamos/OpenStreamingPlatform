@@ -172,6 +172,12 @@ class Clips(db.Model):
     tags = db.relationship(
         "clip_tags", backref="clip", cascade="all, delete-orphan", lazy="joined"
     )
+    comments = db.relationship(
+        "videoComments",
+        backref="clip",
+        cascade="all, delete-orphan",
+        lazy="noload",
+    )
 
     def __init__(
         self, clipDate, parentVideoQuery, videoLocation, startTime, endTime, clipName, description
@@ -194,6 +200,13 @@ class Clips(db.Model):
     def __repr__(self):
         return "<id %r>" % self.id
 
+    @property
+    def allowComments(self):
+        return True
+
+    def get_comments(self):
+        return cachedDbCalls.getClipCommentCount(self.id)
+
     def serialize(self):
         return {
             "id": self.id,
@@ -212,6 +225,7 @@ class Clips(db.Model):
             "videoLocation": "/videos/" + self.videoLocation,
             "thumbnailLocation": "/videos/" + self.thumbnailLocation,
             "gifLocation": "/videos/" + self.gifLocation,
+            "comments": self.get_comments(),
         }
 
     def remove(self):
@@ -246,3 +260,6 @@ class clip_tags(db.Model):
 
     def __repr__(self):
         return "<id %r>" % self.id
+
+
+Clip = Clips

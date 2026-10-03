@@ -124,6 +124,7 @@ def view_clip_page(clipID):
                 randomClips=randomClips,
                 subState=subState,
                 clip=clipQuery,
+                video=clipQuery,
                 startTime=startTime,
             )
         else:

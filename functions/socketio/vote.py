@@ -181,10 +181,20 @@ def handle_upvoteChange(streamData):
                 )
                 db.session.add(newUpvote)
 
-                # Create Notification for Video Owner on New Like
+                if videoCommentQuery.clipID is not None:
+                    targetURL = "/clip/" + str(videoCommentQuery.clipID)
+                    notifMsg = current_user.username + " liked your comment on a clip"
+                elif videoCommentQuery.videoID is not None:
+                    targetURL = "/play/" + str(videoCommentQuery.videoID)
+                    notifMsg = current_user.username + " liked your comment on a video"
+                else:
+                    targetURL = "/"
+                    notifMsg = current_user.username + " liked your comment"
+
+                # Create Notification for Comment Owner on New Like
                 newNotification = notifications.userNotification(
-                    current_user.username + " liked your comment on a video",
-                    "/play/" + str(videoCommentQuery.videoID),
+                    notifMsg,
+                    targetURL,
                     "/images/" + str(current_user.pictureLocation),
                     videoCommentQuery.userID,
                 )

@@ -390,11 +390,140 @@ def deleteClipSocketIO(message):
         return abort(401)
 
 
+@socketio.on("newClipComment")
+def newClipCommentSocketIO(message):
+    sysSettings = cachedDbCalls.getSystemSettings()
+
+    if current_user.is_authenticated:
+        clipID = int(message["clipID"])
+        comment = system.strip_html(message["commentText"])
+        currentUser = current_user.id
+
+        clipQuery = RecordedVideo.Clips.query.filter_by(id=clipID).first()
+        if clipQuery is not None:
+            if len(comment) > 2048:
+                comment = comment[:2048]
+
+            newComment = comments.videoComments(currentUser, comment, clipID=clipQuery.id)
+            db.session.add(newComment)
+            db.session.commit()
+
+            channelQuery = cachedDbCalls.getChannel(clipQuery.channelID)
+            if channelQuery.imageLocation is None:
+                channelImage = (
+                    sysSettings.siteProtocol
+                    + sysSettings.siteAddress
+                    + "/static/img/video-placeholder.jpg"
+                )
+            else:
+                channelImage = (
+                    sysSettings.siteProtocol
+                    + sysSettings.siteAddress
+                    + "/images/"
+                    + channelQuery.imageLocation
+                )
+
+            pictureLocation = ""
+            if current_user.pictureLocation is None:
+                pictureLocation = "/static/img/user2.png"
+            else:
+                pictureLocation = "/images/" + str(current_user.pictureLocation)
+
+            newNotification = notifications.userNotification(
+                templateFilters.get_userName(current_user.id)
+                + " commented on your clip - "
+                + clipQuery.clipName,
+                "/clip/" + str(clipQuery.id),
+                pictureLocation,
+                clipQuery.owningUser,
+            )
+            db.session.add(newNotification)
+            db.session.commit()
+
+            message_tasks.send_webhook.delay(
+                channelQuery.id,
+                7,
+                channelname=channelQuery.channelName,
+                channelurl=(
+                    sysSettings.siteProtocol
+                    + sysSettings.siteAddress
+                    + "/channel/"
+                    + str(channelQuery.id)
+                ),
+                channeltopic=templateFilters.get_topicName(channelQuery.topic),
+                channelimage=channelImage,
+                streamer=templateFilters.get_userName(channelQuery.owningUser),
+                channeldescription=str(channelQuery.description),
+                videoname=clipQuery.clipName,
+                videodate=clipQuery.clipDate,
+                videodescription=clipQuery.description,
+                videotopic=templateFilters.get_topicName(clipQuery.topic),
+                videourl=(
+                    sysSettings.siteProtocol
+                    + sysSettings.siteAddress
+                    + "/videos/"
+                    + str(clipQuery.videoLocation)
+                ),
+                videothumbnail=(
+                    sysSettings.siteProtocol
+                    + sysSettings.siteAddress
+                    + "/videos/"
+                    + str(clipQuery.thumbnailLocation)
+                ),
+                user=current_user.username,
+                userpicture=(
+                    sysSettings.siteProtocol
+                    + sysSettings.siteAddress
+                    + str(pictureLocation)
+                ),
+                comment=comment,
+            )
+
+            system.newLog(
+                4,
+                "Clip Comment Added by "
+                + current_user.username
+                + " to Clip ID #"
+                + str(clipQuery.id),
+            )
+
+            try:
+                from flask import current_app
+                with current_app.app_context():
+                    comment_data = {
+                        "id": newComment.id,
+                        "userID": current_user.id,
+                        "userPicture": pictureLocation,
+                        "userName": current_user.username,
+                        "date": templateFilters.normalize_date(newComment.timestamp),
+                        "comment": comment,
+                        "upvotes": 0,
+                    }
+                    socketio.emit('newVideoCommentData', {'comment': comment_data}, room='clip-' + str(clipQuery.id))
+                    socketio.emit('newClipCommentData', {'comment': comment_data}, room='clip-' + str(clipQuery.id))
+            except Exception as e:
+                import logging
+                log = logging.getLogger(__name__)
+                log.error("SocketIO Comment render emit error: " + str(e))
+                pass
+
+            cache.delete_memoized(cachedDbCalls.getClipCommentCount, clipQuery.id)
+
+        db.session.commit()
+        db.session.close()
+        return "OK"
+    db.session.commit()
+    db.session.close()
+    return abort(401)
+
+
 @socketio.on("newVideoComment")
 def newVideoCommentSocketIO(message):
     sysSettings = cachedDbCalls.getSystemSettings()
     
     if current_user.is_authenticated:
+        if "clipID" in message and "videoID" not in message:
+            return newClipCommentSocketIO(message)
         videoID = int(message["videoID"])
         comment = system.strip_html(message["commentText"])
         currentUser = current_user.id
@@ -519,35 +648,68 @@ def newVideoCommentSocketIO(message):
     return abort(401)
 
 
+@socketio.on("deleteClipComment")
+def deleteClipCommentSocketIO(message):
+    return deleteVideoCommentSocketIO(message)
+
+
 @socketio.on("deleteVideoComment")
 def deleteVideoCommentSocketIO(message):
     if current_user.is_authenticated:
         commentID = int(message["commentID"])
         commentQuery = comments.videoComments.query.filter_by(id=commentID).first()
         if commentQuery is not None:
-            recordedVid = cachedDbCalls.getVideo(commentQuery.videoID)
-            if (
-                current_user.has_role("Admin")
-                or recordedVid.owningUser == current_user.id
-                or commentQuery.userID == current_user.id
-            ):
-                videoID = recordedVid.id
-                upvoteQuery = upvotes.commentUpvotes.query.filter_by(
-                    commentID=commentQuery.id
-                ).all()
-                for vote in upvoteQuery:
-                    db.session.delete(vote)
-                db.session.delete(commentQuery)
-                db.session.commit()
-                system.newLog(
-                    4,
-                    "Video Comment Deleted by "
-                    + current_user.username
-                    + " to Video ID #"
-                    + str(recordedVid.id),
-                )
-                
-                socketio.emit('deleteVideoCommentData', {'commentID': commentID}, room='video-' + str(videoID))
+            if commentQuery.videoID is not None:
+                recordedVid = cachedDbCalls.getVideo(commentQuery.videoID)
+                if (
+                    current_user.has_role("Admin")
+                    or recordedVid.owningUser == current_user.id
+                    or commentQuery.userID == current_user.id
+                ):
+                    videoID = recordedVid.id
+                    upvoteQuery = upvotes.commentUpvotes.query.filter_by(
+                        commentID=commentQuery.id
+                    ).all()
+                    for vote in upvoteQuery:
+                        db.session.delete(vote)
+                    db.session.delete(commentQuery)
+                    db.session.commit()
+                    system.newLog(
+                        4,
+                        "Video Comment Deleted by "
+                        + current_user.username
+                        + " to Video ID #"
+                        + str(recordedVid.id),
+                    )
+
+                    socketio.emit('deleteVideoCommentData', {'commentID': commentID}, room='video-' + str(videoID))
+                    cache.delete_memoized(cachedDbCalls.getVideoCommentCount, videoID)
+            elif commentQuery.clipID is not None:
+                clipQuery = RecordedVideo.Clips.query.filter_by(id=commentQuery.clipID).first()
+                if (
+                    current_user.has_role("Admin")
+                    or (clipQuery and clipQuery.owningUser == current_user.id)
+                    or commentQuery.userID == current_user.id
+                ):
+                    clipID = commentQuery.clipID
+                    upvoteQuery = upvotes.commentUpvotes.query.filter_by(
+                        commentID=commentQuery.id
+                    ).all()
+                    for vote in upvoteQuery:
+                        db.session.delete(vote)
+                    db.session.delete(commentQuery)
+                    db.session.commit()
+                    system.newLog(
+                        4,
+                        "Clip Comment Deleted by "
+                        + current_user.username
+                        + " to Clip ID #"
+                        + str(clipID),
+                    )
+
+                    socketio.emit('deleteVideoCommentData', {'commentID': commentID}, room='clip-' + str(clipID))
+                    socketio.emit('deleteClipCommentData', {'commentID': commentID}, room='clip-' + str(clipID))
+                    cache.delete_memoized(cachedDbCalls.getClipCommentCount, clipID)
         db.session.commit()
         db.session.close()
         return "OK"

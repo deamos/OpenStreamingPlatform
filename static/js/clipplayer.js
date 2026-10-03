@@ -7,6 +7,13 @@ var easymdeClipEditor = new EasyMDE({ autoDownloadFontAwesome: false, spellCheck
 socket.on('connect', function () {
     console.log('Connected to SocketIO');
     socket.emit('getUpvoteTotal', {loc: clipID, vidType: 'clip'});
+    socket.emit('newVideoViewer', { data: "clip-" + clipID });
+    socket.emit('newClipViewer', { data: "clip-" + clipID });
+});
+
+window.addEventListener('beforeunload', function () {
+    socket.emit('removeVideoViewer', { data: "clip-" + clipID });
+    socket.emit('removeClipViewer', { data: "clip-" + clipID });
 });
 
 setInterval(function () {
@@ -59,7 +66,7 @@ socket.on('sendChanSubResults', function (msg) {
 });
 
 function changeUpvote(type, id) {
-    socket.emit('changeUpvote', {loc: id, vidType: 'clip'});
+    socket.emit('changeUpvote', {loc: id, vidType: type});
 }
 
 function toggleChannelSub(chanID) {
@@ -102,8 +109,109 @@ function setNewThumbnail() {
 }
 
 function hideComments() {
-    var commentsDiv = document.getElementById('commentsPanel');
+    var commentsDiv = document.getElementById('sidePanel-comments');
     var contentsDiv = document.getElementById('mainContentPanel');
-    commentsDiv.style.display = 'none';
-    contentsDiv.className = 'col-9 mx-auto';
+    if (commentsDiv) {
+        commentsDiv.style.display = 'none';
+    }
+    if (contentsDiv) {
+        contentsDiv.className = 'col-9 mx-auto';
+    }
+}
+
+function submitClipComment(clipID) {
+    var commentText = easymde_Comments.value();
+    if (commentText.trim() === "") {
+        return;
+    }
+    socket.emit('newClipComment', { clipID: clipID, commentText: commentText });
+    easymde_Comments.value("");
+}
+
+function submitVideoComment(clipID) {
+    submitClipComment(clipID);
+}
+
+socket.on('newClipCommentData', function (msg) {
+    handleNewComment(msg.comment);
+});
+
+socket.on('newVideoCommentData', function (msg) {
+    handleNewComment(msg.comment);
+});
+
+function handleNewComment(comment) {
+    var emptyMessage = document.getElementById('emptyCommentsMessage');
+    if (emptyMessage) {
+        emptyMessage.style.display = 'none';
+    }
+
+    var commentHTML = `
+<div class="comment" id="vidComment-${comment.id}">
+    <div class="comment-container">
+        <div class="comment-avatar">
+            <a href="/profile/${comment.userName}">
+                <img class="avatar-md" src="${comment.userPicture}" onerror="this.src='/static/img/user2.png';" alt="">
+            </a>
+        </div>
+        <div class="comment-content">
+            <div class="comment-header">
+                <a href="/profile/${comment.userName}" class="comment-username">${comment.userName}</a>
+                <span class="comment-date"><i class="bi bi-calendar-date"></i> ${comment.date}</span>
+            </div>
+            <div class="comment-body">
+                ${comment.comment}
+            </div>
+            <div class="comment-actions">
+                <button id="commentUpvoteButton-${comment.id}" type="button" class="btn btn-sm btn-outline-success" onclick="changeUpvote('comment', ${comment.id});">
+                    <i id="commentUpvoteIcon-${comment.id}" class="far fa-thumbs-up"></i>
+                    <span id="upvoteTotalComments-${comment.id}">0</span>
+                </button>
+                <button type="button" data-id="${comment.id}" class="btn btn-sm btn-danger deleteComment" onclick="confirmDeleteComment('${comment.id}');">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>`;
+
+    var commentsBody = document.getElementById('commentsBody');
+    if (commentsBody) {
+        commentsBody.insertAdjacentHTML('afterbegin', commentHTML);
+    }
+}
+
+function confirmDeleteComment(commentId) {
+    document.getElementById('deleteCommentId').value = commentId;
+    openModal('confirmDeleteCommentModal');
+}
+
+function deleteComment() {
+    var commentId = document.getElementById('deleteCommentId').value;
+    document.getElementById('deleteCommentId').value = '';
+    socket.emit('deleteClipComment', { commentID: commentId });
+    socket.emit('deleteVideoComment', { commentID: commentId });
+}
+
+socket.on('deleteClipCommentData', function (msg) {
+    handleDeleteComment(msg.commentID);
+});
+
+socket.on('deleteVideoCommentData', function (msg) {
+    handleDeleteComment(msg.commentID);
+});
+
+function handleDeleteComment(commentId) {
+    var commentDiv = document.getElementById('vidComment-' + commentId);
+    if (commentDiv) {
+        commentDiv.parentElement.removeChild(commentDiv);
+    }
+
+    var commentsBody = document.getElementById('commentsBody');
+    if (commentsBody && commentsBody.children.length === 0) {
+        var emptyMessage = document.getElementById('emptyCommentsMessage');
+        if (emptyMessage) {
+            emptyMessage.style.display = 'block';
+        }
+    }
 }

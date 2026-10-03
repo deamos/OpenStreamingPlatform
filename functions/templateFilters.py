@@ -71,6 +71,7 @@ def init(context):
     context.jinja_env.filters["get_videoTags"] = get_videoTags
     context.jinja_env.filters["get_videoTags_csv"] = get_videoTags_csv
     context.jinja_env.filters["get_videoComments"] = get_videoComments
+    context.jinja_env.filters["get_clipComments"] = get_clipComments
     context.jinja_env.filters["get_channelTags"] = get_channelTags
     context.jinja_env.filters["get_channelTags_csv"] = get_channelTags_csv
     context.jinja_env.filters["get_channelProtected"] = get_channelProtected
@@ -434,6 +435,10 @@ def get_channelLocationFromID(channelID: int) -> Union[str, None]:
 
 def get_videoComments(videoID: int) -> list:
     return comments.videoComments.query.filter_by(videoID=videoID).all()
+
+
+def get_clipComments(clipID: int) -> list:
+    return comments.videoComments.query.filter_by(clipID=clipID).all()
 
 
 def get_clipTags(clipId: int) -> list:
