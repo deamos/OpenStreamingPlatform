@@ -440,6 +440,9 @@ def restream_control():
         return {"results": {"success": True, "message": "Restream started"}}
         
     elif action == "stop":
+        stopped = False
+        
+        # 1. Terminate running subprocess if active
         if channelLocation in globalvars.restreamSubprocesses and restreamID in globalvars.restreamSubprocesses[channelLocation]:
             p = globalvars.restreamSubprocesses[channelLocation][restreamID]
             p.kill()
@@ -455,11 +458,27 @@ def restream_control():
                 del globalvars.restreamSubprocesses[channelLocation][restreamID]
             except KeyError:
                 pass
-            if hasattr(globalvars, "restreamMetadata") and channelLocation in globalvars.restreamMetadata and restreamID in globalvars.restreamMetadata[channelLocation]:
+            stopped = True
+            
+        # 2. Always remove from restreamMetadata (cancels any pending retry or backoff timer)
+        if hasattr(globalvars, "restreamMetadata") and channelLocation in globalvars.restreamMetadata:
+            if restreamID in globalvars.restreamMetadata[channelLocation]:
                 try:
                     del globalvars.restreamMetadata[channelLocation][restreamID]
                 except KeyError:
                     pass
+                stopped = True
+
+        if stopped:
+            # Push offline status update immediately to OSP-Core
+            try:
+                requests.post(
+                    globalvars.apiLocation + "/apiv1/rtmp/restreamStatus",
+                    json={"channelLoc": channelLocation, "status": {restreamID: {"state": "Offline", "message": "Stopped"}}},
+                    timeout=5
+                )
+            except Exception:
+                pass
             return {"results": {"success": True, "message": "Restream stopped"}}
         else:
             return {"results": {"success": True, "message": "Restream not running"}}
