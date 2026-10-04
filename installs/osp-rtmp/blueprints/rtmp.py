@@ -1,17 +1,70 @@
 import subprocess
 import requests
-
-from flask import Blueprint, request, redirect, current_app, abort
+import logging
 import threading
 
+from flask import Blueprint, request, redirect, abort
+
 from globals import globalvars
+
+logger = logging.getLogger("osp-rtmp")
 
 rtmp_bp = Blueprint("rtmp", __name__)
 
 def log_stream(stream, channel_loc, dest_name):
-    for line in iter(stream.readline, b''):
-        current_app.logger.warning(f"[Restream {channel_loc}->{dest_name}] {line.decode('utf-8', errors='replace').strip()}")
-    stream.close()
+    try:
+        for line in iter(stream.readline, b''):
+            decoded = line.decode('utf-8', errors='replace').strip()
+            if decoded:
+                logger.warning(f"[Restream {channel_loc}->{dest_name}] {decoded}")
+    except Exception as e:
+        logger.error(f"[Restream {channel_loc}->{dest_name}] Log reader error: {e}")
+    finally:
+        try:
+            stream.close()
+        except Exception:
+            pass
+
+
+def build_restream_cmd(input_location, dest_url, max_bitrate=0):
+    cmd = ["/usr/bin/ffmpeg", "-rw_timeout", "10000000"]
+
+    # If copying, add genpts to handle timestamp irregularities from incoming ingest
+    if not max_bitrate or max_bitrate <= 0:
+        cmd.extend(["-fflags", "+genpts"])
+
+    cmd.extend(["-i", input_location])
+
+    if max_bitrate and max_bitrate > 0:
+        cmd.extend([
+            "-c:v", "libx264",
+            "-preset", "veryfast",
+            "-tune", "zerolatency",
+            "-b:v", f"{max_bitrate}k",
+            "-maxrate", f"{max_bitrate}k",
+            "-bufsize", f"{max_bitrate}k",
+            "-g", "60",
+            "-keyint_min", "60",
+            "-pix_fmt", "yuv420p",
+            "-c:a", "aac",
+            "-b:a", "160k",
+            "-ar", "44100",
+            "-ac", "2",
+        ])
+    else:
+        cmd.extend([
+            "-c:v", "copy",
+            "-c:a", "copy",
+        ])
+
+    cmd.extend([
+        "-max_muxing_queue_size", "1024",
+        "-flvflags", "no_duration_filesize",
+        "-f", "flv",
+        "-rw_timeout", "10000000",
+        dest_url,
+    ])
+    return cmd
 
 
 @rtmp_bp.route("/auth-key", methods=["POST"])
@@ -101,29 +154,7 @@ def user_auth_check():
                     for destination in restreamDataResults["results"]:
                         if destination["enabled"] is True:
                             max_bitrate = sysSettingsResults["results"].get("restreamMaxBitRate", 0)
-                            if max_bitrate > 0:
-                                cmd = [
-                                    "/usr/bin/ffmpeg",
-                                    "-i", inputLocation,
-                                    "-c:v", "libx264",
-                                    "-preset", "veryfast",
-                                    "-maxrate", f"{max_bitrate}k",
-                                    "-bufsize", f"{max_bitrate*2}k",
-                                    "-c:a", "aac",
-                                    "-b:a", "160k",
-                                    "-ac", "2",
-                                    "-f", "flv",
-                                    destination["url"],
-                                ]
-                            else:
-                                cmd = [
-                                    "/usr/bin/ffmpeg",
-                                    "-i", inputLocation,
-                                    "-c:v", "copy",
-                                    "-c:a", "copy",
-                                    "-f", "flv",
-                                    destination["url"],
-                                ]
+                            cmd = build_restream_cmd(inputLocation, destination["url"], max_bitrate)
                             
                             p = subprocess.Popen(
                                 cmd,
@@ -134,6 +165,7 @@ def user_auth_check():
                             r.sadd(f"osp:rtmp:pids:{channelLocation}", str(p.pid))
                             
                             import time
+                            now = time.time()
                             if not hasattr(globalvars, "restreamMetadata"):
                                 globalvars.restreamMetadata = {}
                             if channelLocation not in globalvars.restreamMetadata:
@@ -143,7 +175,8 @@ def user_auth_check():
                                 "name": destination["name"],
                                 "url": destination["url"],
                                 "retry_count": 0,
-                                "last_retry_time": time.time(),
+                                "last_retry_time": now,
+                                "last_start_time": now,
                                 "state": "Running"
                             }
                             
@@ -170,13 +203,23 @@ def user_auth_check():
                         ):
                             subprocessConstructor = [
                                 "/usr/bin/ffmpeg",
+                                "-rw_timeout",
+                                "10000000",
+                                "-fflags",
+                                "+genpts",
                                 "-i",
                                 inputLocation,
                                 "-c",
                                 "copy",
+                                "-max_muxing_queue_size",
+                                "1024",
+                                "-flvflags",
+                                "no_duration_filesize",
+                                "-f",
+                                "flv",
+                                "-rw_timeout",
+                                "10000000",
                             ]
-                            subprocessConstructor.append("-f")
-                            subprocessConstructor.append("flv")
 
                             # Sets Destination Endpoint based on System Adaptive Streaming Results
                             if (
@@ -365,29 +408,7 @@ def restream_control():
             return {"results": {"success": True, "message": "Already running"}}
             
         max_bitrate = sysSettingsResults["results"].get("restreamMaxBitRate", 0)
-        if max_bitrate > 0:
-            cmd = [
-                "/usr/bin/ffmpeg",
-                "-i", inputLocation,
-                "-c:v", "libx264",
-                "-preset", "veryfast",
-                "-maxrate", f"{max_bitrate}k",
-                "-bufsize", f"{max_bitrate*2}k",
-                "-c:a", "aac",
-                "-b:a", "160k",
-                "-ac", "2",
-                "-f", "flv",
-                restreamURL,
-            ]
-        else:
-            cmd = [
-                "/usr/bin/ffmpeg",
-                "-i", inputLocation,
-                "-c:v", "copy",
-                "-c:a", "copy",
-                "-f", "flv",
-                restreamURL,
-            ]
+        cmd = build_restream_cmd(inputLocation, restreamURL, max_bitrate)
             
         p = subprocess.Popen(
             cmd,
@@ -398,6 +419,7 @@ def restream_control():
         r.sadd(f"osp:rtmp:pids:{channelLocation}", str(p.pid))
         
         import time
+        now = time.time()
         if not hasattr(globalvars, "restreamMetadata"):
             globalvars.restreamMetadata = {}
         if channelLocation not in globalvars.restreamMetadata:
@@ -407,7 +429,8 @@ def restream_control():
             "name": restreamName,
             "url": restreamURL,
             "retry_count": 0,
-            "last_retry_time": time.time(),
+            "last_retry_time": now,
+            "last_start_time": now,
             "state": "Running"
         }
         
