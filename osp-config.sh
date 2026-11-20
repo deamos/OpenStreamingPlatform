@@ -14,7 +14,7 @@ readonly OSPLOG="/var/log/osp/installer.log"
 OSP_VERSION=$(<version)
 readonly OSP_VERSION
 
-readonly NGINX_BUILD_VERSION="1.31.1"
+readonly NGINX_BUILD_VERSION="1.31.9"
 readonly NGINX_RTMP_VERSION="1.2.13"
 readonly NGINX_ZLIB_VERSION="1.3.2"
 readonly EJABBERD_VERSION="23.04"
@@ -30,6 +30,8 @@ cleanup() {
     wait "$_SPINNER_PID" 2>/dev/null || true
     [[ -n "${_SPINNER_MSG_FILE:-}" ]] && rm -f "$_SPINNER_MSG_FILE"
   fi
+  # Clean up any in-progress Nginx build directory
+  [[ -n "${_NGINX_BUILD_DIR:-}" ]] && rm -rf "$_NGINX_BUILD_DIR"
   # Restore terminal in case gum/dialog left it in a bad state
   tput cnorm 2>/dev/null || true
   stty sane 2>/dev/null || true
@@ -481,40 +483,90 @@ install_mysql() {
   sudo sed -i "s/sqlpass/$SQLPASS/g" /opt/osp/conf/config.py >> "$OSPLOG" 2>&1
 }
 
+_NGINX_BUILD_DIR=""
+
+compile_nginx_core() {
+  local build_dir="$1"
+  local jobs
+  jobs=$(nproc 2>/dev/null || echo 1)
+
+  log_msg "INFO" "Building Nginx $NGINX_BUILD_VERSION (RTMP $NGINX_RTMP_VERSION, zlib $NGINX_ZLIB_VERSION) in $build_dir"
+
+  log_step "Downloading Nginx $NGINX_BUILD_VERSION source..."
+  if ! (
+    cd "$build_dir" &&
+    sudo wget -q -O "nginx-${NGINX_BUILD_VERSION}.tar.gz" \
+      "https://nginx.org/download/nginx-${NGINX_BUILD_VERSION}.tar.gz"
+  ) >> "$OSPLOG" 2>&1; then
+    log_msg "ERROR" "Failed to download Nginx $NGINX_BUILD_VERSION source."
+    return 1
+  fi
+
+  log_step "Downloading required modules..."
+  if ! (
+    cd "$build_dir" &&
+    sudo wget -q -O "nginx-http-flv-module-${NGINX_RTMP_VERSION}.tar.gz" \
+      "https://github.com/winshining/nginx-http-flv-module/archive/refs/tags/v${NGINX_RTMP_VERSION}.tar.gz" &&
+    sudo wget -q -O "zlib-${NGINX_ZLIB_VERSION}.tar.gz" \
+      "https://github.com/madler/zlib/archive/refs/tags/v${NGINX_ZLIB_VERSION}.tar.gz"
+  ) >> "$OSPLOG" 2>&1; then
+    log_msg "ERROR" "Failed to download Nginx build modules."
+    return 1
+  fi
+
+  log_step "Decompressing sources..."
+  if ! (
+    cd "$build_dir" &&
+    sudo tar xfz "nginx-${NGINX_BUILD_VERSION}.tar.gz" &&
+    sudo tar xfz "nginx-http-flv-module-${NGINX_RTMP_VERSION}.tar.gz" &&
+    sudo tar xfz "zlib-${NGINX_ZLIB_VERSION}.tar.gz"
+  ) >> "$OSPLOG" 2>&1; then
+    log_msg "ERROR" "Failed to extract Nginx sources."
+    return 1
+  fi
+
+  log_step "Configuring Nginx build..."
+  if ! (
+    cd "$build_dir/nginx-$NGINX_BUILD_VERSION" &&
+    ./configure \
+      --with-http_ssl_module \
+      --with-http_v2_module \
+      --with-http_auth_request_module \
+      --with-http_stub_status_module \
+      --add-module="../nginx-http-flv-module-$NGINX_RTMP_VERSION" \
+      "--with-zlib=../zlib-$NGINX_ZLIB_VERSION" \
+      --with-cc-opt="-Wimplicit-fallthrough=0"
+  ) >> "$OSPLOG" 2>&1; then
+    log_msg "ERROR" "Failed to configure Nginx build."
+    return 1
+  fi
+
+  log_step "Compiling Nginx $NGINX_BUILD_VERSION..."
+  if ! make -C "$build_dir/nginx-$NGINX_BUILD_VERSION" -j"$jobs" >> "$OSPLOG" 2>&1; then
+    log_msg "ERROR" "Failed to compile Nginx $NGINX_BUILD_VERSION."
+    return 1
+  fi
+}
+
 install_nginx_core() {
   install_prereq
 
-  (
-    cd /tmp || { echo "Unable to access /tmp! Aborting."; exit 1; }
+  _NGINX_BUILD_DIR=$(mktemp -d /tmp/osp-nginx-build.XXXXXX)
+  if ! compile_nginx_core "$_NGINX_BUILD_DIR"; then
+    sudo rm -rf "$_NGINX_BUILD_DIR"
+    _NGINX_BUILD_DIR=""
+    return 1
+  fi
 
-    run_with_spinner "Downloading Nginx source..." \
-      sudo wget -q "http://nginx.org/download/nginx-$NGINX_BUILD_VERSION.tar.gz"
-
-    run_with_spinner "Downloading required modules..." bash -c "
-      sudo wget -q 'https://github.com/winshining/nginx-http-flv-module/archive/refs/tags/v$NGINX_RTMP_VERSION.tar.gz' &&
-      sudo wget -q 'https://github.com/madler/zlib/archive/refs/tags/v$NGINX_ZLIB_VERSION.tar.gz'
-    "
-
-    run_with_spinner "Decompressing sources..." bash -c "
-      sudo tar xfz nginx-$NGINX_BUILD_VERSION.tar.gz &&
-      sudo tar xfz v$NGINX_RTMP_VERSION.tar.gz &&
-      sudo tar xfz v$NGINX_ZLIB_VERSION.tar.gz
-    "
-
-    cd "nginx-$NGINX_BUILD_VERSION" || { echo "Unable to build Nginx! Aborting."; exit 1; }
-
-    run_with_spinner "Configuring Nginx build..." \
-      ./configure \
-        --with-http_ssl_module \
-        --with-http_v2_module \
-        --with-http_auth_request_module \
-        --with-http_stub_status_module \
-        --add-module="../nginx-http-flv-module-$NGINX_RTMP_VERSION" \
-        "--with-zlib=../zlib-$NGINX_ZLIB_VERSION" \
-        --with-cc-opt="-Wimplicit-fallthrough=0"
-
-    run_with_spinner "Compiling and installing Nginx..." sudo make install
-  )
+  log_step "Installing Nginx..."
+  if ! sudo make -C "$_NGINX_BUILD_DIR/nginx-$NGINX_BUILD_VERSION" install >> "$OSPLOG" 2>&1; then
+    log_msg "ERROR" "Failed to install Nginx."
+    sudo rm -rf "$_NGINX_BUILD_DIR"
+    _NGINX_BUILD_DIR=""
+    return 1
+  fi
+  sudo rm -rf "$_NGINX_BUILD_DIR"
+  _NGINX_BUILD_DIR=""
 
   # Copy configuration
   log_step "Copying Nginx config files..."
@@ -955,6 +1007,94 @@ upgrade_nginxcore() {
   log_exec sudo cp -rf "$DIR/installs/nginx-core/nginx.conf" /usr/local/nginx/conf
 }
 
+upgrade_nginx() {
+  if [[ ! -d /usr/local/nginx/conf ]]; then
+    log_msg "ERROR" "Existing Nginx installation not found at /usr/local/nginx. Please install Nginx first."
+    return 1
+  fi
+
+  local prev_version="unknown"
+  if [[ -x /usr/local/nginx/sbin/nginx ]]; then
+    prev_version=$(/usr/local/nginx/sbin/nginx -v 2>&1 || echo "unknown")
+  fi
+  log_msg "INFO" "Starting in-place Nginx core upgrade (current: $prev_version -> target: $NGINX_BUILD_VERSION)"
+
+  install_prereq
+
+  _NGINX_BUILD_DIR=$(mktemp -d /tmp/osp-nginx-build.XXXXXX)
+  if ! compile_nginx_core "$_NGINX_BUILD_DIR"; then
+    sudo rm -rf "$_NGINX_BUILD_DIR"
+    _NGINX_BUILD_DIR=""
+    stop_spinner
+    return 1
+  fi
+
+  local new_bin="$_NGINX_BUILD_DIR/nginx-$NGINX_BUILD_VERSION/objs/nginx"
+  if [[ ! -x "$new_bin" ]]; then
+    log_msg "ERROR" "Compiled Nginx binary not found at $new_bin."
+    sudo rm -rf "$_NGINX_BUILD_DIR"
+    _NGINX_BUILD_DIR=""
+    stop_spinner
+    return 1
+  fi
+
+  log_step "Stopping Nginx-OSP..."
+  sudo systemctl stop nginx-osp >> "$OSPLOG" 2>&1 || true
+
+  local has_backup=0
+  if [[ -f /usr/local/nginx/sbin/nginx ]]; then
+    log_step "Backing up previous Nginx binary..."
+    log_exec sudo cp -p /usr/local/nginx/sbin/nginx /usr/local/nginx/sbin/nginx.old
+    has_backup=1
+  fi
+
+  log_step "Installing updated Nginx $NGINX_BUILD_VERSION binary..."
+  sudo mkdir -p /usr/local/nginx/sbin >> "$OSPLOG" 2>&1
+  if ! sudo install -m 755 "$new_bin" /usr/local/nginx/sbin/nginx >> "$OSPLOG" 2>&1; then
+    log_msg "ERROR" "Failed to install updated Nginx binary."
+    if [[ $has_backup -eq 1 ]]; then
+      log_exec sudo mv -f /usr/local/nginx/sbin/nginx.old /usr/local/nginx/sbin/nginx || true
+      sudo systemctl start nginx-osp >> "$OSPLOG" 2>&1 || true
+    fi
+    sudo rm -rf "$_NGINX_BUILD_DIR"
+    _NGINX_BUILD_DIR=""
+    stop_spinner
+    return 1
+  fi
+
+  sudo rm -rf "$_NGINX_BUILD_DIR"
+  _NGINX_BUILD_DIR=""
+
+  log_step "Testing existing Nginx configuration..."
+  if ! sudo /usr/local/nginx/sbin/nginx -t >> "$OSPLOG" 2>&1; then
+    log_msg "ERROR" "Nginx configuration test failed with new binary; rolling back."
+    if [[ $has_backup -eq 1 ]]; then
+      log_exec sudo mv -f /usr/local/nginx/sbin/nginx.old /usr/local/nginx/sbin/nginx || true
+      sudo systemctl start nginx-osp >> "$OSPLOG" 2>&1 || true
+    fi
+    stop_spinner
+    return 1
+  fi
+
+  log_step "Starting Nginx-OSP..."
+  if ! sudo systemctl start nginx-osp >> "$OSPLOG" 2>&1; then
+    log_msg "ERROR" "Failed to start nginx-osp after upgrade."
+    stop_spinner
+    return 1
+  fi
+
+  if ! confirm_service_is_running nginx-osp >> "$OSPLOG" 2>&1; then
+    log_msg "ERROR" "nginx-osp did not reach active state after upgrade."
+    stop_spinner
+    return 1
+  fi
+
+  local new_version
+  new_version=$(/usr/local/nginx/sbin/nginx -v 2>&1 || echo "nginx/$NGINX_BUILD_VERSION")
+  log_msg "INFO" "Nginx core upgraded successfully ($new_version). Existing configs preserved."
+  stop_spinner
+}
+
 #######################################################
 # Uninstall
 #######################################################
@@ -1229,6 +1369,7 @@ upgrade_menu() {
       "Upgrade OSP-Edge" \
       "Upgrade OSP-Proxy" \
       "Upgrade eJabberd" \
+      "Upgrade Nginx" \
       "Upgrade DB" \
       "← Back" \
     ) || { echo "Program terminated."; exit 0; }
@@ -1279,6 +1420,20 @@ upgrade_menu() {
         run_with_spinner "Restarting ejabberd..." sudo systemctl restart ejabberd
         run_with_spinner "Restarting Nginx Core..." sudo systemctl restart nginx-osp
         show_result "Upgrade Complete" "eJabberd upgrade completed!\nNote: Edit /opt/ejabberd/conf/auth_osp.py if needed."
+        ;;
+      "Upgrade Nginx")
+        if upgrade_nginx; then
+          show_result "Upgrade Complete" \
+            "Nginx core has been upgraded to v${NGINX_BUILD_VERSION}!" \
+            "All existing Nginx configuration files were preserved." \
+            "" \
+            "Upgrade log: ${OSPLOG}"
+        else
+          show_result "Upgrade Failed" \
+            "Nginx core upgrade failed. Existing configuration was not modified." \
+            "" \
+            "Check log for details: ${OSPLOG}"
+        fi
         ;;
       "Upgrade DB")
         upgrade_db
@@ -1352,7 +1507,7 @@ else
         "  help      Show this help" \
         "  install   Install components (osp, osp-core, nginx, rtmp, edge, proxy, ejabberd)" \
         "  restart   Restart components (osp, osp-core, nginx, rtmp, ejabberd)" \
-        "  upgrade   Upgrade components (osp, osp-core, rtmp, ejabberd, db)" \
+        "  upgrade   Upgrade components (osp, osp-core, nginx, rtmp, ejabberd, db)" \
         "  reset     Reset components  (nginx, ejabberd)"
       ;;
     install)
@@ -1411,6 +1566,7 @@ else
           log_exec sudo systemctl restart osp-rtmp
           ;;
         osp-core) upgrade_osp; log_exec sudo systemctl restart osp.target ;;
+        nginx)    upgrade_nginx ;;
         rtmp)     upgrade_rtmp ;;
         ejabberd) upgrade_ejabberd ;;
         db)       upgrade_db ;;
