@@ -8,7 +8,9 @@ networks:
 
 services:
   osp_ejabberd:
-    build: ./osp-ejabberd
+    build:
+      context: .
+      dockerfile: installs/docker/Ejabberd/Dockerfile
     # image: deamos/osp-ejabberd
     restart: unless-stopped
 
@@ -39,7 +41,9 @@ services:
       - web
 
   osp_core:
-    build: ./osp-core
+    build:
+      context: .
+      dockerfile: installs/docker/OSP-Core/Dockerfile
     # image: deamos/osp-core
     restart: unless-stopped
 
@@ -93,7 +97,9 @@ services:
     entrypoint: ["/opt/osp/docker-files.d/wait-for-it.sh", "osp_db:3306", "-t", "60", "--", "/opt/osp/docker-files.d/entrypoint.sh"]
 
   osp_celery:
-    build: ./osp-core
+    build:
+      context: .
+      dockerfile: installs/docker/OSP-Core/Dockerfile
     # image: deamos/osp-core
     restart: unless-stopped
 
@@ -137,7 +143,9 @@ services:
     entrypoint: ["/opt/osp/docker-files.d/wait-for-it.sh", "osp_db:3306", "-t", "60", "--", "/opt/osp/docker-files.d/entrypoint.sh"]
 
   osp_celery_beat:
-    build: ./osp-core
+    build:
+      context: .
+      dockerfile: installs/docker/OSP-Core/Dockerfile
     # image: deamos/osp-core
     restart: unless-stopped
 
@@ -181,7 +189,9 @@ services:
     entrypoint: [ "/opt/osp/docker-files.d/wait-for-it.sh", "osp_db:3306", "-t", "60", "--", "/opt/osp/docker-files.d/entrypoint.sh" ]
 
   osp_rtmp:
-    build: ./osp-rtmp
+    build:
+      context: .
+      dockerfile: installs/docker/OSP-RTMP/Dockerfile
     # image: deamos/osp-rtmp
     restart: unless-stopped
     mem_limit: 2048m

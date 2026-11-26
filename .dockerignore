@@ -1,3 +1,24 @@
-# ignoring /data prevents Dockerfile to copy it into the container
-# we are mounting it anyway, no need to copy (and bloat the image)
+# Ignore VCS, IDE, and local tooling files
+.git
+.gitignore
+.gitlab-ci.yml
+.pre-commit-config.yaml
+.vscode
+.cursor
+
+# Ignore legacy staging directory and local runtime data
+docker-build
 /data
+cache
+.env
+
+# Ignore Python caches and virtual environments
+**/__pycache__
+**/*.pyc
+**/*.pyo
+.venv
+venv
+
+# Ignore documentation and planning files
+*.md
+CHANGELOG

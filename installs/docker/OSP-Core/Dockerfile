@@ -78,9 +78,21 @@ RUN apt install -y bash
 # Clone Branch Instead
 #RUN cd /tmp && git clone https://gitlab.com/Deamos/flask-nginx-rtmp-manager.git && cd flask-nginx-rtmp-manager && git checkout ${OSP_GIT_BRANCH}
 
-# Build from Local Directory
-RUN mkdir -p /opt/osp
-COPY ./ /opt/osp
+# Build from Local Directory (repo root build context)
+RUN mkdir -p /opt/osp/installs /opt/osp/docker-files.d
+COPY installs/nginx-core /opt/osp/installs/nginx-core
+COPY blueprints /opt/osp/blueprints
+COPY classes /opt/osp/classes
+COPY conf /opt/osp/conf
+COPY functions /opt/osp/functions
+COPY globals /opt/osp/globals
+COPY logs /opt/osp/logs
+COPY setup /opt/osp/setup
+COPY static /opt/osp/static
+COPY templates /opt/osp/templates
+COPY migrations /opt/osp/migrations
+COPY app.py /opt/osp/app.py
+COPY installs/docker/OSP-Core/docker-files.d /opt/osp/docker-files.d
 RUN ls /opt/osp
 
 # Make OSP Install Directory

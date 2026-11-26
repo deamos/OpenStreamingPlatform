@@ -47,16 +47,14 @@ RUN apk add --no-cache bash
 #  tar zxf flask-nginx-rtmp-manager-${OSP_VERSION}.tar.gz && \
 #  rm flask-nginx-rtmp-manager-${OSP_VERSION}.tar.gz
 
-# Clone Branch Instead
-RUN cd /tmp && git clone https://gitlab.com/Deamos/flask-nginx-rtmp-manager.git && cd flask-nginx-rtmp-manager
-
-# Make OSP Install Directory
-RUN mkdir -p /opt/osp-edge
-RUN cp -R /tmp/flask-nginx-rtmp-manager/installs/osp-edge /opt/osp-edge/
+# Build from Local Directory (repo root build context)
+RUN mkdir -p /opt/osp-edge/installs
+COPY installs/osp-edge /opt/osp-edge
+COPY installs/nginx-core /opt/osp-edge/installs/nginx-core
 
 # Transfer OSP Docker Files
-COPY docker-files.d/entrypoint.sh /opt/osp-edge
-COPY docker-files.d/supervisord.conf /opt/osp-edge
+COPY installs/docker/OSP-Edge/docker-files.d/entrypoint.sh /opt/osp-edge/
+COPY installs/docker/OSP-Edge/docker-files.d/supervisord.conf /opt/osp-edge/
 
 # Create the www-data user
 RUN set -x ; \
@@ -95,11 +93,11 @@ RUN rm -rf /tmp/nginx-${NGINX_VERSION}
 RUN mkdir /usr/local/nginx/conf/locations
 RUN mkdir /usr/local/nginx/conf/servers
 RUN mkdir /usr/local/nginx/conf/services
-RUN cp /tmp/flask-nginx-rtmp-manager/installs/nginx-core/nginx.conf /usr/local/nginx/conf/
-RUN cp /tmp/flask-nginx-rtmp-manager/installs/nginx-core/mime.types /usr/local/nginx/conf/
-RUN cp /tmp/flask-nginx-rtmp-manager/installs/osp-edge/setup/nginx/locations/* /usr/local/nginx/conf/locations
-RUN cp /tmp/flask-nginx-rtmp-manager/installs/osp-edge/setup/nginx/servers/* /usr/local/nginx/conf/servers
-RUN cp /tmp/flask-nginx-rtmp-manager/installs/osp-edge/setup/nginx/services/* /usr/local/nginx/conf/services
+RUN cp /opt/osp-edge/installs/nginx-core/nginx.conf /usr/local/nginx/conf/
+RUN cp /opt/osp-edge/installs/nginx-core/mime.types /usr/local/nginx/conf/
+RUN cp /opt/osp-edge/setup/nginx/locations/* /usr/local/nginx/conf/locations
+RUN cp /opt/osp-edge/setup/nginx/servers/* /usr/local/nginx/conf/servers
+RUN cp /opt/osp-edge/setup/nginx/services/* /usr/local/nginx/conf/services
 
 
 # Install Python, Gunicorn, and uWSGI

@@ -33,19 +33,19 @@ RUN apk add --update python3 py3-pip
 RUN apk add --update py3-requests
 RUN apk add --no-cache bash
 
-COPY docker-files.d/entrypoint.sh /run/entrypoint.sh
+COPY installs/docker/Ejabberd/docker-files.d/entrypoint.sh /run/entrypoint.sh
 RUN chmod +x /run/entrypoint.sh
 
 RUN apk add supervisor
 RUN mkdir -p /var/log/supervisor
-COPY docker-files.d/supervisord.conf /run/supervisord.conf
+COPY installs/docker/Ejabberd/docker-files.d/supervisord.conf /run/supervisord.conf
 
 USER ejabberd
 
 RUN mkdir /opt/ejabberd/run
-COPY docker-files.d/ejabberd.yml /opt/ejabberd/run/ejabberd.yml
-COPY docker-files.d/auth_osp.py /opt/ejabberd/run/auth_osp.py
-COPY docker-files.d/inetrc /opt/ejabberd/conf/inetrc
+COPY installs/docker/Ejabberd/docker-files.d/ejabberd.yml /opt/ejabberd/run/ejabberd.yml
+COPY installs/docker/Ejabberd/docker-files.d/auth_osp.py /opt/ejabberd/run/auth_osp.py
+COPY installs/docker/Ejabberd/docker-files.d/inetrc /opt/ejabberd/conf/inetrc
 
 EXPOSE 5222
 EXPOSE 5280

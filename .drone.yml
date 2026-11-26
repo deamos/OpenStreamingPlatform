@@ -18,8 +18,8 @@ steps:
   image: plugins/docker
   privileged: true
   settings:
-    context: ./osp-core/
-    dockerfile: ./osp-core/Dockerfile
+    context: .
+    dockerfile: installs/docker/OSP-Core/Dockerfile
     username:
       from_secret: docker_username
     password:
@@ -38,8 +38,8 @@ steps:
   image: plugins/docker
   privileged: true
   settings:
-    context: ./osp-rtmp/
-    dockerfile: ./osp-rtmp/Dockerfile
+    context: .
+    dockerfile: installs/docker/OSP-RTMP/Dockerfile
     username:
       from_secret: docker_username
     password:
@@ -58,8 +58,8 @@ steps:
   image: plugins/docker
   privileged: true
   settings:
-    context: ./osp-ejabberd/
-    dockerfile: ./osp-ejabberd/Dockerfile
+    context: .
+    dockerfile: installs/docker/Ejabberd/Dockerfile
     username:
       from_secret: docker_username
     password:
@@ -128,8 +128,8 @@ steps:
   image: thegeeklab/drone-docker-buildx
   privileged: true
   settings:
-    context: ./osp-core/
-    dockerfile: ./osp-core/Dockerfile
+    context: .
+    dockerfile: installs/docker/OSP-Core/Dockerfile
     username:
       from_secret: docker_username
     password:
@@ -146,8 +146,8 @@ steps:
   image: thegeeklab/drone-docker-buildx
   privileged: true
   settings:
-    context: ./osp-rtmp/
-    dockerfile: ./osp-rtmp/Dockerfile
+    context: .
+    dockerfile: installs/docker/OSP-RTMP/Dockerfile
     username:
       from_secret: docker_username
     password:
@@ -165,8 +165,8 @@ steps:
   image: thegeeklab/drone-docker-buildx
   privileged: true
   settings:
-    context: ./osp-ejabberd/
-    dockerfile: ./osp-ejabberd/Dockerfile
+    context: .
+    dockerfile: installs/docker/Ejabberd/Dockerfile
     username:
       from_secret: docker_username
     password:
