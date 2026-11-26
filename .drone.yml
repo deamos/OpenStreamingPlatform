@@ -1,4 +1,5 @@
 kind: pipeline
+type: docker
 name: pre-build
 
 trigger:
@@ -14,8 +15,7 @@ platform:
 
 steps:
 - name: build-nightly-core
-  #image: thegeeklab/drone-docker-buildx
-  image: plugins/docker
+  image: woodpeckerci/plugin-docker-buildx
   privileged: true
   settings:
     context: .
@@ -25,17 +25,17 @@ steps:
     password:
       from_secret: docker_password
     repo: deamos/osp-core
-    tags: nightly
-    #platforms:
-    #  - linux/amd64
-    #  - linux/arm64
+    tags:
+      - nightly
+    platforms:
+      - linux/amd64
+      - linux/arm64
   when:
     event:
       - push
       - custom
 - name: build-nightly-rtmp
-  #image: thegeeklab/drone-docker-buildx
-  image: plugins/docker
+  image: woodpeckerci/plugin-docker-buildx
   privileged: true
   settings:
     context: .
@@ -45,17 +45,17 @@ steps:
     password:
       from_secret: docker_password
     repo: deamos/osp-rtmp
-    tags: nightly
-    #platforms:
-    #  - linux/amd64
-    #  - linux/arm64
+    tags:
+      - nightly
+    platforms:
+      - linux/amd64
+      - linux/arm64
   when:
     event:
       - push
       - custom
 - name: build-nightly-ejabberd
-  #image: thegeeklab/drone-docker-buildx
-  image: plugins/docker
+  image: woodpeckerci/plugin-docker-buildx
   privileged: true
   settings:
     context: .
@@ -65,25 +65,15 @@ steps:
     password:
       from_secret: docker_password
     repo: deamos/osp-ejabberd
-    tags: nightly
-    #platforms:
-    #  - linux/amd64
-    #  - linux/arm64
+    tags:
+      - nightly
+    platforms:
+      - linux/amd64
+      - linux/arm64
   when:
     event:
       - push
       - custom
-- name: discord notification
-  image: appleboy/drone-discord
-  settings:
-    webhook_id:
-      from_secret: discord_webhook_id
-    webhook_token:
-      from_secret: discord_webhook_token
-  when:
-    status:
-      - success
-      - failure
 - name: publish-nightly
   image: appleboy/drone-ssh
   settings:
@@ -100,8 +90,20 @@ steps:
     event:
       - push
       - custom
+- name: discord notification
+  image: appleboy/drone-discord
+  settings:
+    webhook_id:
+      from_secret: discord_webhook_id
+    webhook_token:
+      from_secret: discord_webhook_token
+  when:
+    status:
+      - success
+      - failure
 ---
 kind: pipeline
+type: docker
 name: prod-build
 
 trigger:
@@ -117,15 +119,16 @@ platform:
 
 steps:
 - name: send-tags-to-tags-file
-  image: node
+  image: alpine
   when:
     event:
       - push
       - custom
   commands:
-    - echo -n "$(cat version), latest" > .tags
+    - printf '%s,latest' "$(tr -d '[:space:]' < version)" > .tags
+    - cat .tags && echo
 - name: build-core
-  image: thegeeklab/drone-docker-buildx
+  image: woodpeckerci/plugin-docker-buildx
   privileged: true
   settings:
     context: .
@@ -143,7 +146,7 @@ steps:
       - push
       - custom
 - name: build-rtmp
-  image: thegeeklab/drone-docker-buildx
+  image: woodpeckerci/plugin-docker-buildx
   privileged: true
   settings:
     context: .
@@ -160,9 +163,8 @@ steps:
     event:
       - push
       - custom
-      
 - name: build-ejabberd
-  image: thegeeklab/drone-docker-buildx
+  image: woodpeckerci/plugin-docker-buildx
   privileged: true
   settings:
     context: .
