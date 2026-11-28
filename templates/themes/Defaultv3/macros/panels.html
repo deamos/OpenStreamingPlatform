@@ -916,6 +916,69 @@
   </div>
 </div>
 
+{% if sysSettings.webrtcPlaybackEnabled == True %}
+<script src="/static/vendor/mpegts.js/mpegts.min.js"></script>
+<script src="/static/vendor/hls.js/hls.min.js"></script>
+<script src="/static/js/ospWebRTCPlayer.js"></script>
+<script>
+    {% if current_user.is_authenticated %}
+        var hls_user_{{ stream.linkedChannel }} = "{{ current_user.username }}";
+    {% else %}
+        var hls_user_{{ stream.linkedChannel }} = "Guest";
+    {% endif %}
+    var hls_token_{{ stream.linkedChannel }} = hls_user_{{ stream.linkedChannel }} + "_{{ stream.linkedChannel | get_channelLocationFromID | generatePlaybackAuthToken }}";
+
+    var player{{ stream.linkedChannel }} = new OSPWebRTCPlayer('video{{ stream.linkedChannel }}', {
+        whepUrl: {{ stream.linkedChannel | get_channelData | getLiveWebRTCURL | tojson }},
+        flvUrl: {{ stream.linkedChannel | get_channelData | getLiveFLVURL | tojson }},
+        hlsUrl: {{ stream.linkedChannel | get_channelData | getLiveStreamURL | tojson }},
+        hlsToken: hls_token_{{ stream.linkedChannel }},
+        iceServers: {{ sysSettings | getWebRTCIceServers | tojson }},
+        autoplay: true,
+        muted: true,
+        showControlsOverlay: false
+    });
+    player{{ stream.linkedChannel }}.start();
+
+    var featuredVideoEl{{ stream.linkedChannel }} = document.getElementById('video{{ stream.linkedChannel }}');
+    if (featuredVideoEl{{ stream.linkedChannel }}) {
+        featuredVideoEl{{ stream.linkedChannel }}.addEventListener('click', function(evt) {
+            if (evt.target.tagName === 'VIDEO') {
+                window.open("/view/{{ stream.linkedChannel | get_channelLocationFromID }}", "_self");
+            }
+        });
+    }
+
+    function monitor_vid_{{ stream.linkedChannel }}(vidplayer) {
+        var panelDiv = document.getElementById('featured-stream-{{ stream.linkedChannel }}');
+        $.getJSON('/apiv1/channel/{{stream.linkedChannel | get_channelLocationFromID }}/streams', function(data) {
+            var streamList = data['results'];
+            if (streamList.length > 0) {
+                panelDiv.style.display = "block";
+                var st = vidplayer.getState();
+                if (st === 'idle' || st === 'error') {
+                    vidplayer.start();
+                }
+            } else {
+                try {
+                    if (vidplayer.getState() !== 'idle') {
+                        vidplayer.stop();
+                    }
+                    panelDiv.style.display = "none";
+                } catch(e) {
+                    console.log("OSP tried stopping featured stream but had an issue:" + e);
+                }
+            }
+        });
+    }
+
+    $(document).ready(function () {
+        setInterval(function () {
+            monitor_vid_{{ stream.linkedChannel }}(player{{ stream.linkedChannel }});
+        }, 10000);
+    });
+</script>
+{% else %}
 <script>
     // Generate HLS Tokens
     {% if current_user.is_authenticated %}
@@ -1019,6 +1082,7 @@
     });
 
 </script>
+{% endif %}
 {% endmacro %}
 
 {% macro user_bio_panel(userData) %}
@@ -1405,12 +1469,16 @@
 {% macro live_stream(channel, videoDivID='', muted=False)%}
  <div class="player ml-2">
      <div id="videoContainer">
+         {% if sysSettings.webrtcPlaybackEnabled == True %}
+         <video id="video{{ videoDivID }}" class="shadow videoStream w-100" style="background:#000;aspect-ratio:16/9;display:block;" poster="/stream-thumb/{{channel.channelLoc}}.png" autoplay controls playsinline preload="auto" {% if muted == True %} muted {% endif %}></video>
+         {% else %}
          <video id="video{{ videoDivID }}" class="shadow videoStream video-js vjs-big-play-centered" poster="/stream-thumb/{{channel.channelLoc}}.png" autoplay controls playsinline preload="auto" {% if muted == True %} muted {% endif %} data-setup='{"fluid": true, "liveui": true}'>
             <p class="vjs-no-js">
               To view this video please enable JavaScript, and consider upgrading to a web browser that
               <a href="https://videojs.com/html5-video-support/" target="_blank">supports HTML5 video</a>
             </p>
          </video>
+         {% endif %}
      </div>
      <div id="offlineImage" style="display:none;">
         <img class="videoStream shadow img-fluid" {% if channel.offlineImageLocation != None %} src="/images/{{channel.offlineImageLocation}}" {% else %} src="/static/img/video-placeholder.jpg" {% endif %} onerror="this.onerror=null;this.src='/static/img/video-placeholder.jpg';">
@@ -1420,12 +1488,16 @@
 
 {% macro live_stream_embed(channel, videoDivId='', muted=False, autoplay=True) %}
  <div id="videoContainer">
-     <video id="video{{ videoDivID }}" class="shadow videoStream video-js vjs-big-play-centered" poster="/stream-thumb/{{channel.channelLoc}}.png" {% if autoplay == True %}autoplay{% endif %} controls playsinline preload="auto" {% if muted == True %} muted {% endif %} data-setup='{"fluid": true, "liveui": true}'>
+     {% if sysSettings.webrtcPlaybackEnabled == True %}
+     <video id="video{{ videoDivId }}" class="shadow videoStream w-100" style="background:#000;width:100%;height:100%;display:block;" poster="/stream-thumb/{{channel.channelLoc}}.png" {% if autoplay == True %}autoplay{% endif %} controls playsinline preload="auto" {% if muted == True %} muted {% endif %}></video>
+     {% else %}
+     <video id="video{{ videoDivId }}" class="shadow videoStream video-js vjs-big-play-centered" poster="/stream-thumb/{{channel.channelLoc}}.png" {% if autoplay == True %}autoplay{% endif %} controls playsinline preload="auto" {% if muted == True %} muted {% endif %} data-setup='{"fluid": true, "liveui": true}'>
         <p class="vjs-no-js">
           To view this video please enable JavaScript, and consider upgrading to a web browser that
           <a href="https://videojs.com/html5-video-support/" target="_blank">supports HTML5 video</a>
         </p>
      </video>
+     {% endif %}
  </div>
  <div id="offlineImage" style="display:none;">
     <img class="videoStream shadow" {% if channel.offlineImageLocation != None %} src="/images/{{channel.offlineImageLocation}}" {% else %} src="/static/img/video-placeholder.jpg" {% endif %} onerror="this.onerror=null;this.src='/static/img/video-placeholder.jpg';">
@@ -1434,6 +1506,9 @@
 
 {% macro stream_control_panel(channel, current_user, stream=None) %}
 <div id="vidControls" class="video-control-panel d-flex align-items-center gap-2 px-2">
+    {% if sysSettings.webrtcPlaybackEnabled == True %}
+    <button type="button" class="btn btn-outline-secondary btn-sm" id="theaterModeBtn" onclick="toggleTheaterMode();" title="Theater Mode (T)"><i class="fas fa-expand-alt"></i></button>
+    {% endif %}
     {% if current_user.is_authenticated and channel.owningUser == current_user.id %}
     <button type="button" class="btn btn-primary btn-sm" onclick="openModal('editModal');" title="Edit Stream Info"><i class="fas fa-edit"></i></button>
     <button type="button" class="btn btn-primary btn-sm" id="liveRestreamControlButton" onclick="openModal('liveRestreamModal');" title="Live Restream Control" {% if stream == None or stream.active == False %}style="display: none;"{% endif %}><i class="fas fa-broadcast-tower"></i></button>
@@ -2160,7 +2235,14 @@ function sortContent(channelId) {
                                 <span class="form-control boxShadow" id="streamKey-{{channel.id}}">{{channel.streamKey}}</span>
                                 <button type="button" class="btn btn-warning boxShadow" id="generateGUID-{{channel.id}}"><i class="fas fa-sync"></i></button>
                             </div>
-                            <label class="col-form-label"><b>RTMP Ingests</b></label>
+                            <label class="col-form-label"><b>WebRTC (WHIP) Ingests</b> <small class="text-muted">(Recommended — OBS Studio: Service: WHIP, paste URL in Server)</small></label>
+                            {% for server in rtmpList %}
+                            <div class="input-group mb-3">
+                              <button type="button" class="btn btn-primary boxShadow" onclick="CopyAPINonInput('whipIngest-{{channel.id}}-{{loop.index}}');"><i class="fas fa-copy"></i></button>
+                              <span class="form-control boxShadow" id="whipIngest-{{channel.id}}-{{loop.index}}" data-whip-channel="{{channel.id}}" data-whip-base="{{sysSettings.siteProtocol}}{{server}}/whip/">{{sysSettings.siteProtocol}}{{server}}/whip/{{channel.streamKey}}</span>
+                            </div>
+                            {% endfor %}
+                            <label class="col-form-label"><b>RTMP Ingests</b> <small class="text-muted">(For best WebRTC playback over RTMP, set Max B-frames: 0 or Tune: zerolatency)</small></label>
                             {% for server in rtmpList %}
                             <div class="input-group mb-3">
                               <button type="button" class="btn btn-primary boxShadow" onclick="CopyAPINonInput('rtmpIngest-{{channel.id}}-{{loop.index}}');"><i class="fas fa-copy"></i></button>

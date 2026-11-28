@@ -24,6 +24,36 @@ def ping():
     return {"results": {"message": "pong"}}
 
 
+@app.route("/whep/<appName>/<channelLocation>", methods=["POST", "OPTIONS"])
+@app.route("/whep/<channelLocation>", methods=["POST", "OPTIONS"])
+def whep_redirect(channelLocation, appName="live"):
+    if request.method == "OPTIONS":
+        return "", 204
+
+    query_str = ("?" + request.query_string.decode("utf-8")) if request.query_string else ""
+    scheme = request.headers.get("X-Forwarded-Proto", request.scheme)
+
+    if hasattr(config, "forceDestination"):
+        dest_port = "" if getattr(config, "forceDestinationType", "") == "edge" else ":5999"
+        return redirect(f"{scheme}://{config.forceDestination}{dest_port}/whep/{appName}/{channelLocation}{query_str}", code=307)
+
+    channelParsed = channelLocation.split("_")[0]
+    upstream = None
+    if rdis.exists(channelParsed):
+        upstream = rdis.get(channelParsed).decode("utf-8")
+    else:
+        r = requests.get(config.ospCoreAPI + "/rtmpCheck", headers={"X-Channel-ID": channelParsed})
+        if "X_UpstreamHost" not in r.headers:
+            abort(404)
+        upstream = r.headers["X_UpstreamHost"]
+        if upstream in ("127.0.0.1", "localhost"):
+            r_srv = requests.get(config.ospCoreAPI + "/apiv1/server/")
+            upstream = r_srv.json()["results"]["siteAddress"]
+        rdis.set(channelParsed, upstream, 30)
+
+    return redirect(f"{scheme}://{upstream}:5999/whep/{appName}/{channelLocation}{query_str}", code=307)
+
+
 @app.route("/<endpoint>/<channelLocation>.m3u8")
 def adaptive(endpoint, channelLocation):
     # Check if Force Destination Exists and Redirect to it, instead of querying OSP API

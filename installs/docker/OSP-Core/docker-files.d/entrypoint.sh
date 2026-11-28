@@ -5,6 +5,63 @@ cp -u -p /opt/osp/installs/nginx-core/mime.types /usr/local/nginx/conf/
 cp -u -p /opt/osp/setup/nginx/locations/* /usr/local/nginx/conf/locations
 cp -u -p /opt/osp/setup/nginx/upstream/osp-docker.conf /usr/local/nginx/conf/upstream
 cp -u -p /opt/osp/setup/nginx/upstream/osp-edge.conf /usr/local/nginx/conf/upstream
+cp -u -p /opt/osp/setup/nginx/upstream/osp-maps.conf /usr/local/nginx/conf/upstream
+
+# When OSP_RTMP_SERVER is set (split Docker/distributed deployment), OSP-Core has no local
+# rtmp {} block, so proxy WHIP/WHEP signaling to OSP-RTMP on port 5999.
+if [ -n "${OSP_RTMP_SERVER:-}" ]; then
+  cat > /usr/local/nginx/conf/locations/osp-webrtc.conf <<EOF
+location ^~ /whep/session/ {
+    proxy_pass http://${OSP_RTMP_SERVER}:5999;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host \$host:\$server_port;
+    proxy_set_header X-Real-IP \$remote_addr;
+    proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto \$scheme;
+    proxy_buffering off;
+    proxy_cache off;
+}
+
+location /whep {
+    auth_request /ospAuth;
+    proxy_pass http://${OSP_RTMP_SERVER}:5999;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host \$host:\$server_port;
+    proxy_set_header X-Real-IP \$remote_addr;
+    proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto \$scheme;
+    proxy_buffering off;
+    proxy_cache off;
+}
+
+location /whip {
+    proxy_pass http://${OSP_RTMP_SERVER}:5999;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host \$host:\$server_port;
+    proxy_set_header X-Real-IP \$remote_addr;
+    proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto \$scheme;
+    proxy_buffering off;
+    proxy_cache off;
+}
+
+location /flv {
+    auth_request /ospAuth;
+    proxy_pass http://${OSP_RTMP_SERVER}:5999;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host \$host:\$server_port;
+    proxy_set_header X-Real-IP \$remote_addr;
+    proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto \$scheme;
+    proxy_buffering off;
+    proxy_cache off;
+}
+EOF
+fi
 
 echo 'Setting up Directories'
 mkdir -p /var/www && \

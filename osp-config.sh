@@ -15,7 +15,7 @@ OSP_VERSION=$(<version)
 readonly OSP_VERSION
 
 readonly NGINX_BUILD_VERSION="1.31.9"
-readonly NGINX_RTMP_VERSION="1.2.15"
+readonly NGINX_WEBRTC_VERSION="0.1.1-alpha"
 readonly NGINX_ZLIB_VERSION="1.3.2"
 readonly EJABBERD_VERSION="23.04"
 
@@ -378,17 +378,55 @@ reset_nginx() {
       log_exec sudo systemctl disable nginx-osp
 
       run_with_spinner "Backing up existing conf..." bash -c "
+        sudo rm -rf /tmp/nginxbak/conf &&
         sudo mkdir -p /tmp/nginxbak &&
-        sudo cp -R /usr/local/nginx/conf /tmp/nginxbak
+        sudo cp -R /usr/local/nginx/conf /tmp/nginxbak/
       "
 
       cd /
       run_with_spinner "Removing previous Nginx..." sudo rm -rf /usr/local/nginx
       install_nginx_core
-      run_with_spinner "Restoring Nginx conf..." sudo cp -R /tmp/nginxbak/conf/* /usr/local/nginx/conf/
+
+      log_step "Restoring custom Nginx configs..."
+      if [[ -d /tmp/nginxbak/conf/custom ]]; then
+        sudo cp -rf /tmp/nginxbak/conf/custom/* /usr/local/nginx/conf/custom/ >> "$OSPLOG" 2>&1 || true
+      fi
+      sudo rm -f /usr/local/nginx/conf/custom/osp-rtmp-custom-ome.conf >> "$OSPLOG" 2>&1 || true
+
+      log_step "Deploying fresh component Nginx configs..."
+      if [[ -d /opt/osp ]]; then
+        log_exec sudo cp -rf "$DIR/setup/nginx/locations/"* /usr/local/nginx/conf/locations/
+        log_exec sudo cp -rf "$DIR/setup/nginx/upstream/osp.conf" /usr/local/nginx/conf/upstream/
+        log_exec sudo cp -rf "$DIR/setup/nginx/upstream/osp-edge.conf" /usr/local/nginx/conf/upstream/
+        log_exec sudo cp -rf "$DIR/setup/nginx/upstream/osp-maps.conf" /usr/local/nginx/conf/upstream/
+      fi
+      if [[ -d /opt/osp-rtmp ]]; then
+        log_exec sudo cp -rf "$DIR/installs/osp-rtmp/setup/nginx/servers/"*.conf /usr/local/nginx/conf/servers/
+        log_exec sudo cp -rf "$DIR/installs/osp-rtmp/setup/nginx/services/"*.conf /usr/local/nginx/conf/services/
+        if [[ ! -f /usr/local/nginx/conf/custom/osp-rtmp-custom-webrtc.conf ]] && [[ -f "$DIR/installs/osp-rtmp/setup/nginx/custom/osp-rtmp-custom-webrtc.conf" ]]; then
+          log_exec sudo cp "$DIR/installs/osp-rtmp/setup/nginx/custom/osp-rtmp-custom-webrtc.conf" /usr/local/nginx/conf/custom/
+        fi
+      fi
+      if [[ -d /opt/osp-edge ]]; then
+        log_exec sudo cp -rf "$DIR/installs/osp-edge/setup/nginx/services/osp-edge-rtmp.conf" /usr/local/nginx/conf/services/
+        log_exec sudo cp -rf "$DIR/installs/osp-edge/setup/nginx/locations/osp-edge-redirects.conf" /usr/local/nginx/conf/locations/
+        log_exec sudo cp -rf "$DIR/installs/osp-edge/setup/nginx/servers/osp-edge-servers.conf" /usr/local/nginx/conf/servers/
+        if [[ ! -f /usr/local/nginx/conf/custom/osp-edge-custom-webrtc.conf ]] && [[ -f "$DIR/installs/osp-edge/setup/nginx/custom/osp-edge-custom-webrtc.conf" ]]; then
+          log_exec sudo cp "$DIR/installs/osp-edge/setup/nginx/custom/osp-edge-custom-webrtc.conf" /usr/local/nginx/conf/custom/
+        fi
+      fi
+      if [[ -d /opt/osp-proxy ]]; then
+        log_exec sudo cp -rf "$DIR/installs/osp-proxy/setup/nginx/locations/"*.conf /usr/local/nginx/conf/locations/
+        log_exec sudo cp -rf "$DIR/installs/osp-proxy/setup/nginx/servers/"*.conf /usr/local/nginx/conf/servers/
+        log_exec sudo cp -rf "$DIR/installs/osp-proxy/setup/nginx/nginx.conf" /usr/local/nginx/conf/nginx.conf
+      fi
+      if [[ -d /opt/ejabberd ]]; then
+        log_exec sudo cp -rf "$DIR/installs/ejabberd/setup/nginx/locations/ejabberd.conf" /usr/local/nginx/conf/locations/
+      fi
+
       run_with_spinner "Restarting Nginx-OSP..." bash -c "
         sudo systemctl enable nginx-osp &&
-        sudo systemctl start nginx-osp
+        sudo systemctl restart nginx-osp
       "
     fi
   )
@@ -434,7 +472,8 @@ install_prereq() {
       run_with_spinner "Installing prerequisites (Debian)..." bash -c "
         $(declare -f update_and_install_safely wait_for_pkg_lock pkg_update pkg_install log_msg)
         OSPLOG='$OSPLOG'; DISTRO='$DISTRO'; updateRunCount=$updateRunCount
-        update_and_install_safely wget build-essential libpcre3 libpcre3-dev libssl-dev unzip libpq-dev curl git
+        update_and_install_safely wget build-essential pkg-config libpcre3 libpcre3-dev libpcre2-dev libssl-dev unzip libpq-dev curl git
+        update_and_install_safely libsrtp2-dev libopus-dev libavcodec-dev libswresample-dev libavutil-dev
         update_and_install_safely python3 python3-pip python3-venv uwsgi-plugin-python3 python3-dev 
       "
       ;;
@@ -442,7 +481,8 @@ install_prereq() {
       run_with_spinner "Installing prerequisites (Arch)..." bash -c "
         $(declare -f update_and_install_safely wait_for_pkg_lock pkg_update pkg_install log_msg)
         OSPLOG='$OSPLOG'; DISTRO='$DISTRO'; updateRunCount=$updateRunCount
-        update_and_install_safely wget base-devel pcre openssl unzip postgresql-libs curl git
+        update_and_install_safely wget base-devel pkgconf pcre pcre2 openssl unzip postgresql-libs curl git
+        update_and_install_safely libsrtp opus ffmpeg
         update_and_install_safely python python-pip
       "
       ;;
@@ -490,7 +530,7 @@ compile_nginx_core() {
   local jobs
   jobs=$(nproc 2>/dev/null || echo 1)
 
-  log_msg "INFO" "Building Nginx $NGINX_BUILD_VERSION (RTMP $NGINX_RTMP_VERSION, zlib $NGINX_ZLIB_VERSION) in $build_dir"
+  log_msg "INFO" "Building Nginx $NGINX_BUILD_VERSION (WebRTC/RTMP $NGINX_WEBRTC_VERSION, zlib $NGINX_ZLIB_VERSION) in $build_dir"
 
   log_step "Downloading Nginx $NGINX_BUILD_VERSION source..."
   if ! (
@@ -505,8 +545,8 @@ compile_nginx_core() {
   log_step "Downloading required modules..."
   if ! (
     cd "$build_dir" &&
-    sudo wget -q -O "nginx-http-flv-module-${NGINX_RTMP_VERSION}.tar.gz" \
-      "https://github.com/winshining/nginx-http-flv-module/archive/refs/tags/v${NGINX_RTMP_VERSION}.tar.gz" &&
+    sudo wget -q -O "nginx-http-webrtc-module-${NGINX_WEBRTC_VERSION}.tar.gz" \
+      "https://github.com/deamos/nginx-http-webrtc-module/archive/refs/tags/v${NGINX_WEBRTC_VERSION}.tar.gz" &&
     sudo wget -q -O "zlib-${NGINX_ZLIB_VERSION}.tar.gz" \
       "https://github.com/madler/zlib/archive/refs/tags/v${NGINX_ZLIB_VERSION}.tar.gz"
   ) >> "$OSPLOG" 2>&1; then
@@ -518,7 +558,7 @@ compile_nginx_core() {
   if ! (
     cd "$build_dir" &&
     sudo tar xfz "nginx-${NGINX_BUILD_VERSION}.tar.gz" &&
-    sudo tar xfz "nginx-http-flv-module-${NGINX_RTMP_VERSION}.tar.gz" &&
+    sudo tar xfz "nginx-http-webrtc-module-${NGINX_WEBRTC_VERSION}.tar.gz" &&
     sudo tar xfz "zlib-${NGINX_ZLIB_VERSION}.tar.gz"
   ) >> "$OSPLOG" 2>&1; then
     log_msg "ERROR" "Failed to extract Nginx sources."
@@ -533,7 +573,8 @@ compile_nginx_core() {
       --with-http_v2_module \
       --with-http_auth_request_module \
       --with-http_stub_status_module \
-      --add-module="../nginx-http-flv-module-$NGINX_RTMP_VERSION" \
+      --with-threads \
+      --add-module="../nginx-http-webrtc-module-$NGINX_WEBRTC_VERSION" \
       "--with-zlib=../zlib-$NGINX_ZLIB_VERSION" \
       --with-cc-opt="-Wimplicit-fallthrough=0"
   ) >> "$OSPLOG" 2>&1; then
@@ -929,24 +970,53 @@ upgrade_celery_beat() {
   log_exec sudo systemctl restart osp-celery-beat
 }
 
+ensure_nginx_webrtc_module() {
+  if [[ -x /usr/local/nginx/sbin/nginx ]] && ! /usr/local/nginx/sbin/nginx -V 2>&1 | grep -q "nginx-http-webrtc-module-${NGINX_WEBRTC_VERSION}"; then
+    log_msg "INFO" "Installed Nginx lacks nginx-http-webrtc-module v${NGINX_WEBRTC_VERSION}; upgrading Nginx binary first..."
+    upgrade_nginx
+  fi
+}
+
+apply_osp_sysctl() {
+  if [[ -f "$DIR/setup/sysctl.d/30-osp-tcp.conf" ]] && [[ -d /etc/sysctl.d ]]; then
+    log_exec sudo cp -f "$DIR/setup/sysctl.d/30-osp-tcp.conf" /etc/sysctl.d/30-osp-tcp.conf
+    sudo sysctl --system >> "$OSPLOG" 2>&1 || true
+  fi
+}
+
 upgrade_osp() {
   install_prereq
+  ensure_nginx_webrtc_module
   (
     cd /opt/osp || { log_msg "ERROR" "/opt/osp does not exist"; return 1; }
 
-    run_with_spinner "Setting /opt/osp ownership..." sudo chown -R "$http_user:$http_user" /opt/osp
     run_with_spinner "Stopping OSP..." sudo systemctl stop osp.target
     run_with_spinner "Stopping Nginx..." sudo systemctl stop nginx-osp
+
+    if [[ "$DIR" != "/opt/osp" ]]; then
+      log_step "Syncing OSP application files from $DIR to /opt/osp..."
+      # Replace migrations cleanly so removed/orphaned migration files do not cause multiple Alembic heads
+      sudo rm -rf /opt/osp/migrations >> "$OSPLOG" 2>&1 || true
+      for item in app.py version blueprints classes functions globals migrations setup static templates installs; do
+        if [[ -e "$DIR/$item" ]]; then
+          log_exec sudo cp -rf "$DIR/$item" /opt/osp/
+        fi
+      done
+      sudo rm -rf /opt/osp/static/vendor/ovenplayer >> "$OSPLOG" 2>&1 || true
+    fi
+
+    run_with_spinner "Setting /opt/osp ownership..." sudo chown -R "$http_user:$http_user" /opt/osp
 
     install_osp_venv
 
     log_step "Upgrading Nginx configurations..."
-    log_exec sudo cp -rf /opt/osp/setup/nginx/locations/* /usr/local/nginx/conf/locations
-    log_exec sudo cp -rf /opt/osp/setup/nginx/upstream/osp.conf /usr/local/nginx/conf/upstream
-    log_exec sudo cp -rf /opt/osp/setup/nginx/upstream/osp-edge.conf /usr/local/nginx/conf/upstream
-    log_exec sudo cp -rf /opt/osp/setup/nginx/upstream/osp-maps.conf /usr/local/nginx/conf/upstream
+    log_exec sudo cp -rf "$DIR/setup/nginx/locations/"* /usr/local/nginx/conf/locations
+    log_exec sudo cp -rf "$DIR/setup/nginx/upstream/osp.conf" /usr/local/nginx/conf/upstream
+    log_exec sudo cp -rf "$DIR/setup/nginx/upstream/osp-edge.conf" /usr/local/nginx/conf/upstream
+    log_exec sudo cp -rf "$DIR/setup/nginx/upstream/osp-maps.conf" /usr/local/nginx/conf/upstream
     log_exec sudo cp "$DIR/setup/gunicorn/osp.target" /etc/systemd/system/
     log_exec sudo cp "$DIR/setup/gunicorn/osp-worker@.service" /etc/systemd/system/
+    apply_osp_sysctl
     log_exec sudo systemctl daemon-reload
     log_exec sudo systemctl enable osp.target
 
@@ -976,10 +1046,16 @@ upgrade_proxy() {
 
 upgrade_rtmp() {
   install_prereq
+  ensure_nginx_webrtc_module
   log_exec sudo cp -rf "$DIR/installs/osp-rtmp/setup/nginx/servers/"*.conf /usr/local/nginx/conf/servers
   log_exec sudo cp -rf "$DIR/installs/osp-rtmp/setup/nginx/services/"*.conf /usr/local/nginx/conf/services
+  if [[ ! -f /usr/local/nginx/conf/custom/osp-rtmp-custom-webrtc.conf ]] && [[ -f "$DIR/installs/osp-rtmp/setup/nginx/custom/osp-rtmp-custom-webrtc.conf" ]]; then
+    log_exec sudo cp "$DIR/installs/osp-rtmp/setup/nginx/custom/osp-rtmp-custom-webrtc.conf" /usr/local/nginx/conf/custom/
+  fi
+  sudo rm -f /usr/local/nginx/conf/custom/osp-rtmp-custom-ome.conf >> "$OSPLOG" 2>&1 || true
   log_exec sudo cp -R "$DIR/installs/osp-rtmp/"* /opt/osp-rtmp
   log_exec sudo cp "$DIR/installs/osp-rtmp/setup/gunicorn/osp-rtmp.service" /etc/systemd/system/osp-rtmp.service
+  apply_osp_sysctl
   install_osp_rtmp_venv
   log_exec sudo systemctl daemon-reload
   log_exec sudo systemctl enable osp-rtmp.service
@@ -998,9 +1074,13 @@ upgrade_ejabberd() {
 
 upgrade_edge() {
   install_prereq
+  ensure_nginx_webrtc_module
   log_exec sudo cp -rf "$DIR/installs/osp-edge/setup/nginx/services/osp-edge-rtmp.conf" /usr/local/nginx/conf/services/
   log_exec sudo cp -rf "$DIR/installs/osp-edge/setup/nginx/locations/osp-edge-redirects.conf" /usr/local/nginx/conf/locations/
   log_exec sudo cp -rf "$DIR/installs/osp-edge/setup/nginx/servers/osp-edge-servers.conf" /usr/local/nginx/conf/servers/
+  if [[ ! -f /usr/local/nginx/conf/custom/osp-edge-custom-webrtc.conf ]] && [[ -f "$DIR/installs/osp-edge/setup/nginx/custom/osp-edge-custom-webrtc.conf" ]]; then
+    log_exec sudo cp "$DIR/installs/osp-edge/setup/nginx/custom/osp-edge-custom-webrtc.conf" /usr/local/nginx/conf/custom/
+  fi
 }
 
 upgrade_nginxcore() {
@@ -1065,9 +1145,21 @@ upgrade_nginx() {
   sudo rm -rf "$_NGINX_BUILD_DIR"
   _NGINX_BUILD_DIR=""
 
+  # Migrate legacy nginx-sticky-module-ng syntax (sticky expires=8h;) to native Nginx 1.31.9 syntax
+  local migrated_sticky=0
+  if [[ -f /usr/local/nginx/conf/upstream/osp.conf ]] && grep -qE '^[[:space:]]*sticky[[:space:]]+expires=' /usr/local/nginx/conf/upstream/osp.conf; then
+    log_step "Migrating legacy sticky directive in /usr/local/nginx/conf/upstream/osp.conf..."
+    sudo cp -p /usr/local/nginx/conf/upstream/osp.conf /usr/local/nginx/conf/upstream/osp.conf.bak >> "$OSPLOG" 2>&1 || true
+    sudo sed -i -E 's/^([[:space:]]*)sticky[[:space:]]+expires=([^;]+);/\1sticky cookie route expires=\2 path=\/;/' /usr/local/nginx/conf/upstream/osp.conf >> "$OSPLOG" 2>&1
+    migrated_sticky=1
+  fi
+
   log_step "Testing existing Nginx configuration..."
   if ! sudo /usr/local/nginx/sbin/nginx -t >> "$OSPLOG" 2>&1; then
     log_msg "ERROR" "Nginx configuration test failed with new binary; rolling back."
+    if [[ $migrated_sticky -eq 1 && -f /usr/local/nginx/conf/upstream/osp.conf.bak ]]; then
+      log_exec sudo mv -f /usr/local/nginx/conf/upstream/osp.conf.bak /usr/local/nginx/conf/upstream/osp.conf || true
+    fi
     if [[ $has_backup -eq 1 ]]; then
       log_exec sudo mv -f /usr/local/nginx/sbin/nginx.old /usr/local/nginx/sbin/nginx || true
       sudo systemctl start nginx-osp >> "$OSPLOG" 2>&1 || true
@@ -1075,6 +1167,7 @@ upgrade_nginx() {
     stop_spinner
     return 1
   fi
+  sudo rm -f /usr/local/nginx/conf/upstream/osp.conf.bak >> "$OSPLOG" 2>&1 || true
 
   log_step "Starting Nginx-OSP..."
   if ! sudo systemctl start nginx-osp >> "$OSPLOG" 2>&1; then
@@ -1376,8 +1469,8 @@ upgrade_menu() {
 
     case "$selection" in
       "Upgrade OSP - Single Server")
-        upgrade_osp
         upgrade_nginxcore
+        upgrade_osp
         upgrade_rtmp
         upgrade_ejabberd
         run_with_spinner "Restarting ejabberd..." sudo systemctl restart ejabberd
@@ -1386,11 +1479,16 @@ upgrade_menu() {
         upgrade_celery
         upgrade_celery_beat
         run_with_spinner "Restarting OSP-RTMP..." sudo systemctl restart osp-rtmp
-        show_result "Upgrade Complete" "OSP Single Server upgrade completed successfully!"
+        show_result "Upgrade Complete" \
+          "OSP Single Server upgrade completed successfully!" \
+          "" \
+          "WebRTC Reminder:" \
+          "  - Ensure UDP port 8000 is open in your firewall for WebRTC media." \
+          "  - If behind NAT, set 'webrtc_candidate_ip <PUBLIC_IP>;' in /usr/local/nginx/conf/custom/osp-rtmp-custom-webrtc.conf."
         ;;
       "Upgrade OSP-Core")
-        upgrade_osp
         upgrade_nginxcore
+        upgrade_osp
         run_with_spinner "Restarting Nginx Core..." sudo systemctl restart nginx-osp
         run_with_spinner "Restarting OSP Core..." sudo systemctl restart osp.target
         upgrade_celery
@@ -1401,13 +1499,23 @@ upgrade_menu() {
         upgrade_rtmp
         run_with_spinner "Restarting Nginx Core..." sudo systemctl restart nginx-osp
         run_with_spinner "Restarting OSP-RTMP..." sudo systemctl restart osp-rtmp
-        show_result "Upgrade Complete" "OSP-RTMP upgrade completed!"
+        show_result "Upgrade Complete" \
+          "OSP-RTMP upgrade completed!" \
+          "" \
+          "WebRTC Reminder:" \
+          "  - Ensure UDP port 8000 is open in your firewall for WebRTC media." \
+          "  - If behind NAT, set 'webrtc_candidate_ip <PUBLIC_IP>;' in /usr/local/nginx/conf/custom/osp-rtmp-custom-webrtc.conf."
         ;;
       "Upgrade OSP-Edge")
         upgrade_nginxcore
         upgrade_edge
         run_with_spinner "Restarting Nginx Core..." sudo systemctl restart nginx-osp
-        show_result "Upgrade Complete" "OSP-Edge upgrade completed!"
+        show_result "Upgrade Complete" \
+          "OSP-Edge upgrade completed!" \
+          "" \
+          "WebRTC Reminder:" \
+          "  - Ensure UDP port 8000 is open in your firewall for WebRTC media." \
+          "  - If behind NAT, set 'webrtc_candidate_ip <PUBLIC_IP>;' in /usr/local/nginx/conf/custom/osp-edge-custom-webrtc.conf."
         ;;
       "Upgrade OSP-Proxy")
         upgrade_proxy
@@ -1554,8 +1662,8 @@ else
     upgrade)
       case "${2:-}" in
         osp)
-          upgrade_osp
           upgrade_nginxcore
+          upgrade_osp
           upgrade_rtmp
           upgrade_ejabberd
           log_exec sudo systemctl restart ejabberd
@@ -1564,8 +1672,9 @@ else
           upgrade_celery
           upgrade_celery_beat
           log_exec sudo systemctl restart osp-rtmp
+          log_msg "INFO" "WebRTC Reminder: ensure UDP port 8000 is open in your firewall (and set webrtc_candidate_ip in /usr/local/nginx/conf/custom/osp-rtmp-custom-webrtc.conf if behind NAT)."
           ;;
-        osp-core) upgrade_osp; log_exec sudo systemctl restart osp.target ;;
+        osp-core) upgrade_nginxcore; upgrade_osp; log_exec sudo systemctl restart osp.target ;;
         nginx)    upgrade_nginx ;;
         rtmp)     upgrade_rtmp ;;
         ejabberd) upgrade_ejabberd ;;

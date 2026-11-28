@@ -20,26 +20,27 @@ root_bp = Blueprint("root", __name__)
 def playback_auth_handler():
     stream = request.form["name"]
     clientIP = request.form["addr"]
-    username = ""
-    secureHash = ""
-    if "username" in request.form:
-        username = request.form["username"]
-    if "hash" in request.form:
-        secureHash = request.form["hash"]
-    if clientIP == "127.0.0.1":
+    flashver = request.form.get("flashver", "")
+    username = request.form.get("username", "")
+    secureHash = request.form.get("hash", "")
+
+    # Allow internal localhost RTMP relays (e.g. ffmpeg adaptive/restream),
+    # but always validate WebRTC WHEP and HTTP-FLV playback even when proxied locally.
+    if clientIP in ("127.0.0.1", "localhost") and not flashver.startswith(("webrtc-whep", "flv_live")):
+        return "OK"
+
+    r = requests.post(
+        apiLocation + "/apiv1/rtmp/playbackauth",
+        data={
+            "name": stream,
+            "addr": clientIP,
+            "username": username,
+            "hash": secureHash,
+            "flashver": flashver,
+        },
+    )
+    results = r.json()
+    if results == "OK" or (isinstance(results, dict) and results.get("results") is True):
         return "OK"
     else:
-        r = requests.post(
-            apiLocation + "/apiv1/rtmp/playbackauth",
-            data={
-                "name": stream,
-                "addr": clientIP,
-                "username": username,
-                "hash": secureHash,
-            },
-        )
-        results = r.json()
-        if results["results"] is True:
-            return "OK"
-        else:
-            return abort(400)
+        return abort(400)

@@ -3,6 +3,8 @@ echo 'Placing Configuration Files'
 cp -u -p /opt/osp-edge/setup/nginx/locations/* /usr/local/nginx/conf/locations
 cp -u -p /opt/osp-edge/setup/nginx/servers/* /usr/local/nginx/conf/servers
 cp -u -p /opt/osp-edge/setup/nginx/services/* /usr/local/nginx/conf/services
+mkdir -p /usr/local/nginx/conf/custom
+cp -u -p /opt/osp-edge/setup/nginx/custom/* /usr/local/nginx/conf/custom
 
 echo 'Setting up Directories'
   mkdir -p /var/www && \
@@ -29,8 +31,20 @@ do
       rtmpString+="allow publish $i;\n"
 done
 
-sed -i "s/#ALLOWRTMP/$rtmpString/g" /usr/local/nginx/conf/services/osp-edge-rtmp.conf
-sed -i "s/#ALLOWCORE/$coreString/g" /usr/local/nginx/conf/servers/osp-edge-servers.conf
+sed -i "s/#ALLOWRTMP/$rtmpString/g" /usr/local/nginx/conf/custom/osp-edge-custom-allowedpub.conf
+sed -i "s/#ALLOWCORE/$coreString/g" /usr/local/nginx/conf/custom/osp-edge-custom-nginxstat.conf
+
+_sanitize_nginx_val() {
+  printf '%s' "$1" | tr -d ';\r\n"'\'' '
+}
+
+{
+  echo "webrtc_candidate_ip $(_sanitize_nginx_val "${OSP_WEBRTC_CANDIDATE_IP:-auto}");"
+  echo "webrtc_udp_port $(_sanitize_nginx_val "${OSP_WEBRTC_UDP_PORT:-8000}");"
+  echo "webrtc_stun_server $(_sanitize_nginx_val "${OSP_WEBRTC_STUN_SERVER:-stun:stun.l.google.com:19302}");"
+  echo "webrtc_stun_refresh $(_sanitize_nginx_val "${OSP_WEBRTC_STUN_REFRESH:-60s}");"
+  echo "webrtc_max_sessions 256;"
+} > /usr/local/nginx/conf/custom/osp-edge-custom-webrtc.conf
 
 
 echo 'Starting OSP'

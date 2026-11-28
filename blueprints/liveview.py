@@ -1,5 +1,6 @@
-from flask import Blueprint, request, url_for, render_template, redirect, flash
+from flask import Blueprint, request, url_for, render_template, redirect, flash, current_app
 from flask_security import current_user, login_required
+from itsdangerous import URLSafeTimedSerializer
 from sqlalchemy.sql.expression import func
 import hashlib
 
@@ -183,6 +184,53 @@ def view_page(loc):
         if sysSettings.adaptiveStreaming is True:
             streamURL = f"/{streamType}-adapt/{requestedChannel.channelLoc}.m3u8"
 
+        # Built-in WebRTC (WHEP) URL Generation
+        if streamType == 'proxy':
+            whepBaseURL = f"{sysSettings.siteProtocol}{sysSettings.proxyFQDN}/whep/{requestedChannel.channelLoc}"
+        elif streamType == 'edge':
+            whepBaseURL = f"/edge-whep/{requestedChannel.channelLoc}"
+        else:
+            whepBaseURL = f"/whep/{requestedChannel.channelLoc}"
+
+        whepAuthQuery = ""
+        if requestedChannel.protected and sysSettings.protectionEnabled:
+            if current_user.is_authenticated:
+                if current_user.authType == 0:
+                    whepHash = hashlib.sha256(
+                        (
+                            current_user.username
+                            + requestedChannel.channelLoc
+                            + current_user.password
+                        ).encode("utf-8")
+                    ).hexdigest()
+                else:
+                    whepHash = hashlib.sha256(
+                        (
+                            current_user.username
+                            + requestedChannel.channelLoc
+                            + current_user.oAuthID
+                        ).encode("utf-8")
+                    ).hexdigest()
+                whepAuthQuery = f"?username={current_user.username}&hash={whepHash}"
+            else:
+                serializer = URLSafeTimedSerializer(current_app.config["SECRET_KEY"])
+                guestToken = serializer.dumps(
+                    {"channelLoc": requestedChannel.channelLoc},
+                    salt="whep-guest-auth",
+                )
+                whepAuthQuery = f"?username=__guest__&hash={guestToken}"
+
+        whepURL = whepBaseURL + whepAuthQuery
+
+        # Enhanced HTTP-FLV Fallback URL (supports H.264, H.265/HEVC, & AV1 via mpegts.js)
+        flvAuthSuffix = whepAuthQuery.replace("?", "&", 1) if whepAuthQuery else ""
+        if streamType == 'proxy':
+            flvURL = f"{sysSettings.siteProtocol}{sysSettings.proxyFQDN}/flv?port=1935&app=stream&stream={requestedChannel.channelLoc}{flvAuthSuffix}"
+        elif streamType == 'edge':
+            flvURL = f"/edge-flv/{requestedChannel.channelLoc}{whepAuthQuery}"
+        else:
+            flvURL = f"/flv?port=1935&app=stream&stream={requestedChannel.channelLoc}{flvAuthSuffix}"
+
         isEmbedded = request.args.get("embedded")
 
         if isEmbedded is None or isEmbedded == "False" or isEmbedded == "false":
@@ -273,6 +321,8 @@ def view_page(loc):
                 themes.checkOverride("channelplayer.html"),
                 stream=streamData.first(),
                 streamURL=streamURL,
+                whepURL=whepURL,
+                flvURL=flvURL,
                 topics=cachedDbCalls.getAllTopics(),
                 channel=requestedChannel,
                 clipsList=clipsList,
@@ -306,6 +356,8 @@ def view_page(loc):
                 themes.checkOverride("channelplayer_embed.html"),
                 channel=requestedChannel,
                 streamURL=streamURL,
+                whepURL=whepURL,
+                flvURL=flvURL,
                 isAutoPlay=isAutoPlay,
                 countViewers=countViewers,
                 chatDomain=defaultChatDomain

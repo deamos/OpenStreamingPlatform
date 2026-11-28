@@ -877,23 +877,47 @@ def processStreamVideo(path: str, channelLoc: str) -> bool:
     inputPath = globalvars.videoRoot + "pending/" + path
     destinationPath = f"{globalvars.videoRoot}videos/{channelLoc}/{path.replace('flv', 'mp4')}"
 
-    subprocess.call(
-        [
-            "/usr/bin/ffmpeg",
-            "-hwaccel",
-            "auto",
-            "-y",
-            "-i",
-            inputPath,
-            "-c:v",
-            "copy",
-            "-c:a",
-            "copy",
-            "-movflags",
-            "+faststart",
-            destinationPath,
-        ]
-    )
+    video_codec = ""
+    try:
+        probe = subprocess.check_output(
+            [
+                "/usr/bin/ffprobe",
+                "-v",
+                "error",
+                "-select_streams",
+                "v:0",
+                "-show_entries",
+                "stream=codec_name",
+                "-of",
+                "default=noprint_wrappers=1:nokey=1",
+                inputPath,
+            ],
+            stderr=subprocess.DEVNULL,
+        )
+        video_codec = probe.decode("utf-8", errors="ignore").strip().lower()
+    except Exception:
+        video_codec = ""
+
+    cmd = [
+        "/usr/bin/ffmpeg",
+        "-hwaccel",
+        "auto",
+        "-y",
+        "-i",
+        inputPath,
+        "-c:v",
+        "copy",
+        "-c:a",
+        "copy",
+    ]
+    if video_codec == "hevc":
+        cmd.extend(["-tag:v", "hvc1"])
+    cmd.extend(["-movflags", "+faststart", destinationPath])
+
+    result = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    if result.returncode != 0:
+        err_out = result.stderr.decode("utf-8", errors="replace").strip()
+        log.error(f"processStreamVideo ffmpeg failed ({result.returncode}) for {inputPath}: {err_out}")
 
     destinationFilePath = pathlib.Path(destinationPath)
     if destinationFilePath.is_file() is False:

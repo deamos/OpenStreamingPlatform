@@ -5,7 +5,7 @@ ARG OSP_VERSION=0.9.11
 ARG OSP_GIT_BRANCH=build/0.9.x
 
 ARG NGINX_VERSION=1.31.9
-ARG NGINX_RTMP_VERSION=1.2.15
+ARG NGINX_WEBRTC_VERSION=0.1.1-alpha
 ARG NGINX_ZLIB_VERSION=1.3.2
 
 ARG DEFAULT_API=http://127.0.0.1:5010
@@ -15,6 +15,9 @@ ARG DEFAULT_DEBUG=false
 ARG DEFAULT_REDIS_HOST=redis
 ARG DEFAULT_REDIS_PORT=6379
 ARG DEFAULT_REDIS_PASSWORD=
+
+ARG DEFAULT_WEBRTC_CANDIDATE_IP=auto
+ARG DEFAULT_WEBRTC_UDP_PORT=8000
 
 ARG DEFAULT_TZ="ETC/UTC"
 
@@ -26,11 +29,17 @@ ENV OSP_REDIS_HOST=$DEFAULT_REDIS_HOST
 ENV OSP_REDIS_PORT=$DEFAULT_REDIS_PORT
 ENV OSP_REDIS_PASSWORD=$DEFAULT_REDIS_PASSWORD
 
+ENV OSP_WEBRTC_CANDIDATE_IP=$DEFAULT_WEBRTC_CANDIDATE_IP
+ENV OSP_WEBRTC_UDP_PORT=$DEFAULT_WEBRTC_UDP_PORT
+
 EXPOSE 1935/tcp
+EXPOSE 5999/tcp
+EXPOSE 8000/udp
 
 # Get initial dependancies
 RUN apt update
-RUN apt install -y wget build-essential libpcre3 libpcre3-dev libssl-dev unzip libpq-dev curl git
+RUN apt install -y wget build-essential pkg-config libpcre3 libpcre3-dev libpcre2-dev libssl-dev unzip libpq-dev curl git \
+  libsrtp2-dev libopus-dev libavcodec-dev libswresample-dev libavutil-dev
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get -y install tzdata
@@ -77,14 +86,10 @@ RUN cd /tmp && \
   tar zxf nginx-${NGINX_VERSION}.tar.gz && \
   rm nginx-${NGINX_VERSION}.tar.gz
 
-# Download the NGINX-RTMP Module
+# Download the NGINX-HTTP-WEBRTC Module
 RUN cd /tmp && \
-  wget https://github.com/winshining/nginx-http-flv-module/archive/refs/tags/v${NGINX_RTMP_VERSION}.tar.gz && \
-  tar zxf v${NGINX_RTMP_VERSION}.tar.gz && rm v${NGINX_RTMP_VERSION}.tar.gz
-
-# Inline Patch NGINX-RTMP
-#RUN cp /opt/osp-rtmp/installs/nginx-core/patches/mr-1158/1158.patch /tmp/nginx-http-flv-module-${NGINX_RTMP_VERSION}/1158.patch
-#RUN cd /tmp/nginx-http-flv-module-${NGINX_RTMP_VERSION} && patch -s -p 1 < 1158.patch
+  wget https://github.com/deamos/nginx-http-webrtc-module/archive/refs/tags/v${NGINX_WEBRTC_VERSION}.tar.gz && \
+  tar zxf v${NGINX_WEBRTC_VERSION}.tar.gz && rm v${NGINX_WEBRTC_VERSION}.tar.gz
 
 RUN cd /tmp && \
   wget "https://github.com/xuges/nginx-sticky-module-ng/archive/refs/heads/master.tar.gz" && \
@@ -94,15 +99,16 @@ RUN cd /tmp && \
     wget -q "https://github.com/madler/zlib/archive/refs/tags/v${NGINX_ZLIB_VERSION}.tar.gz" && \
     tar xfz v${NGINX_ZLIB_VERSION}.tar.gz
 
-# Compile NGINX with the NGINX-RTMP Module
+# Compile NGINX with the NGINX-HTTP-WEBRTC Module
 RUN cd /tmp/nginx-${NGINX_VERSION} && \
   ./configure \
   --with-http_ssl_module \
   --with-http_v2_module \
   --with-http_auth_request_module \
   --with-http_stub_status_module \
+  --with-threads \
   --with-cc-opt="-Wimplicit-fallthrough=0" \
-  --add-module=../nginx-http-flv-module-${NGINX_RTMP_VERSION} \
+  --add-module=../nginx-http-webrtc-module-${NGINX_WEBRTC_VERSION} \
   --add-module=../nginx-sticky-module-ng-master \
   --with-zlib=../zlib-${NGINX_ZLIB_VERSION} && \
   cd /tmp/nginx-${NGINX_VERSION} && make && make install
@@ -148,6 +154,8 @@ RUN apt install -y supervisor
 RUN mkdir -p /var/log/supervisor
 
 EXPOSE 1935
+EXPOSE 5999
+EXPOSE 8000/udp
 EXPOSE 9000
 
 VOLUME ["/var/www", "/usr/local/nginx/conf", "/opt/osp-rtmp/conf"]

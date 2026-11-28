@@ -101,30 +101,18 @@
         var hls_token = hls_user + "_{{ channel.channelLoc | generatePlaybackAuthToken }}"
     </script>
     {% if sysSettings.webrtcPlaybackEnabled == True %}
+    <script src="/static/vendor/mpegts.js/mpegts.min.js"></script>
     <script src="/static/vendor/hls.js/hls.min.js"></script>
-    <script src="/static/vendor/ovenplayer/ovenplayer.js"></script>
+    <script src="/static/js/ospWebRTCPlayer.js"></script>
     <script>
-        const player = OvenPlayer.create("video", {
-            "autoStart": true,
-            "autoFallback": true,
-            "mute": false,
-            "sources": [
-                {
-                    "type": "webrtc",
-                    "file": "{{sysSettings.webrtcSignalProtocol}}{{sysSettings.webrtcSignalURL}}/{{channel.channelLoc}}",
-                    "label": "WebRTC (Experimental)"
-                },
-                {
-                    "type": "hls",
-                    "file": "{{streamURL}}",
-                    "label": "OSP HLS"
-                }
-            ],
-            "hlsConfig": {
-                xhrSetup: function (xhr, url) {
-                    xhr.setRequestHeader("X-Token-Session", hls_token);
-                }
-            }
+        const player = new OSPWebRTCPlayer("video", {
+            whepUrl: {{ whepURL | tojson }},
+            flvUrl: {{ flvURL | tojson }},
+            hlsUrl: {{ streamURL | tojson }},
+            hlsToken: hls_token,
+            iceServers: {{ sysSettings | getWebRTCIceServers | tojson }},
+            autoplay: true,
+            muted: false
         });
     </script>
     {% else %}
@@ -508,6 +496,111 @@
     </script>
     {% else %}
     <script src="/static/js/liveWebRTCHandler.js"></script>
+    <script>
+        var videoMaxHeight = document.getElementById("video") ? document.getElementById("video").style.maxHeight : '';
+
+        function enableTheaterMode() {
+            var nav = document.getElementById("nav");
+            var leftnav = document.getElementById("leftnav");
+            var vidControls = document.getElementById("vidControls");
+            var vid = document.getElementById("video");
+            var sidePanel = document.getElementById("sidePanel");
+            var videoContainer = document.getElementById("videoContainer");
+
+            if (nav) nav.style.display = 'none';
+            if (leftnav) leftnav.style.display = 'none';
+            if (vidControls) vidControls.style.display = 'none';
+            if (vid) {
+                vid.style.maxHeight = '100vh';
+                vid.style.setProperty('height', '100vh', 'important');
+            }
+            if (sidePanel) {
+                sidePanel.style.maxHeight = '100vh';
+                sidePanel.style.setProperty('height', '100vh', 'important');
+                sidePanel.style.position = 'fixed';
+                sidePanel.style.top = '0';
+                sidePanel.style.right = '0';
+            }
+            if (videoContainer) {
+                videoContainer.classList.add('theater-mode');
+                if ($('#sidePanel').is(':hidden')) {
+                    videoContainer.style.setProperty('width', '100%');
+                }
+            }
+        }
+
+        function disableTheaterMode() {
+            var nav = document.getElementById("nav");
+            var leftnav = document.getElementById("leftnav");
+            var vidControls = document.getElementById("vidControls");
+            var vid = document.getElementById("video");
+            var sidePanel = document.getElementById("sidePanel");
+            var videoContainer = document.getElementById("videoContainer");
+
+            if (nav) nav.style.display = 'block';
+            if (leftnav) leftnav.style.removeProperty('display');
+            if (vidControls) vidControls.style.display = 'block';
+            if (vid) {
+                vid.style.maxHeight = videoMaxHeight;
+                vid.style.removeProperty('height');
+            }
+            if (sidePanel) {
+                sidePanel.style.removeProperty('max-height');
+                sidePanel.style.removeProperty('height');
+                sidePanel.style.removeProperty('position');
+                sidePanel.style.removeProperty('top');
+                sidePanel.style.removeProperty('right');
+            }
+            if (videoContainer) {
+                videoContainer.classList.remove('theater-mode');
+                videoContainer.style.removeProperty('width');
+            }
+        }
+
+        function toggleTheaterMode() {
+            var videoContainer = document.getElementById("videoContainer");
+            if (videoContainer && videoContainer.classList.contains('theater-mode')) {
+                disableTheaterMode();
+            } else {
+                enableTheaterMode();
+            }
+        }
+
+        document.addEventListener("keydown", (e) => {
+            if (!/^(?:input|textarea|select|button)$/i.test(e.target.tagName)) {
+                switch (e.keyCode) {
+                    case 38: // up arrow
+                        e.preventDefault();
+                        player.setVolume(player.getVolume() + 0.1);
+                        break;
+                    case 40: // down arrow
+                        e.preventDefault();
+                        player.setVolume(player.getVolume() - 0.1);
+                        break;
+                    case 0: case 32: // spacebar
+                        e.preventDefault();
+                        if (player.paused()) { player.play(); } else { player.pause(); }
+                        break;
+                    case 70: // F
+                        player.toggleFullscreen();
+                        break;
+                    case 77: // M
+                        player.toggleMute();
+                        break;
+                    case 84: // T
+                        toggleTheaterMode();
+                        break;
+                    case 27: // Esc exits theater mode
+                        if ($("#videoContainer").hasClass("theater-mode")) {
+                            disableTheaterMode();
+                        }
+                        break;
+                    default:
+                        return;
+                }
+            }
+        });
+    </script>
     {% endif %}
 
     {% if current_user.is_authenticated and channel.owningUser == current_user.id %}

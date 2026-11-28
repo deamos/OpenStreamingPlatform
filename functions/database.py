@@ -326,9 +326,9 @@ def dbFixes():
         sysSettings.buildEdgeOnRestart = True
         db.session.commit()
 
-    # Set WebRTC Default
+    # Set WebRTC Default (built-in nginx-http-webrtc-module)
     if sysSettings.webrtcPlaybackEnabled is None:
-        sysSettings.webrtcPlaybackEnabled = False
+        sysSettings.webrtcPlaybackEnabled = True
         db.session.commit()
 
     # Fixes for Server Settings Missing the Main Page Sort Option

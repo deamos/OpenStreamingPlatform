@@ -200,12 +200,18 @@ services:
 
     ports:
       - '1935:1935'
+      - '8000:8000/udp'
     environment:
       - OSP_API_HOST=http://osp_core
       - OSP_RTMP_SECRETKEY=changeme
       - OSP_REDIS_HOST=osp_redis
       - OSP_REDIS_PORT=6379
       - OSP_REDIS_PASSWORD=
+      # WebRTC STUN self-discovery is enabled by default; set OSP_WEBRTC_CANDIDATE_IP to an explicit IP/FQDN to override STUN
+      - OSP_WEBRTC_CANDIDATE_IP=auto
+      - OSP_WEBRTC_UDP_PORT=8000
+      - OSP_WEBRTC_STUN_SERVER=stun:stun.l.google.com:19302
+      - OSP_WEBRTC_STUN_REFRESH=60s
     volumes:
       - "/srv/docker/osp-app/data/www:/var/www"
       - "/srv/docker/osp-app/data/tmpfs/live:/var/www/live"

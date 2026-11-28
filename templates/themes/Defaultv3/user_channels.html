@@ -117,6 +117,9 @@
             const newStreamKey = responseJson['result'];
 
             document.getElementById(`streamKey-${channelId}`).textContent = newStreamKey;
+            document.querySelectorAll(`[data-whip-channel="${channelId}"]`).forEach(el => {
+                el.textContent = el.dataset.whipBase + newStreamKey;
+            });
             createNewBSAlert("Success!", "Stream Key Refresh");
         } catch (errorReason) {
             createNewBSAlert(errorReason, "ERROR: Stream Key Refresh");

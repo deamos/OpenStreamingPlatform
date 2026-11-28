@@ -1,8 +1,10 @@
 from flask_restx import Api, Resource, reqparse, Namespace
-from flask import request
+from flask import request, current_app
+from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 import datetime
 import socket
 import hashlib
+import hmac
 import logging
 
 from classes import settings
@@ -78,6 +80,7 @@ rtmpAuthCheck.add_argument("name", type=str)
 rtmpAuthCheck.add_argument("addr", type=str)
 rtmpAuthCheck.add_argument("username", type=str)
 rtmpAuthCheck.add_argument("hash", type=str)
+rtmpAuthCheck.add_argument("flashver", type=str)
 
 
 @api.route("/stage1")
@@ -392,9 +395,10 @@ class api_1_rtmp_playbackauth(Resource):
         args = rtmpAuthCheck.parse_args()
         stream = args["name"]
         clientIP = args["addr"]
+        flashver = args.get("flashver") or ""
 
-        if clientIP == "127.0.0.1" or clientIP == "localhost":
-            return "OK"
+        if clientIP in ("127.0.0.1", "localhost") and not flashver.startswith(("webrtc-whep", "flv_live")):
+            return {"results": True}, 200
         else:
             streamQuery = (
                 Channel.Channel.query.filter_by(channelLoc=stream)
@@ -414,6 +418,18 @@ class api_1_rtmp_playbackauth(Resource):
                 else:
                     username = args["username"]
                     secureHash = args["hash"]
+
+                    if username == "__guest__" and secureHash:
+                        try:
+                            serializer = URLSafeTimedSerializer(current_app.config["SECRET_KEY"])
+                            tokenData = serializer.loads(
+                                secureHash, salt="whep-guest-auth", max_age=3600
+                            )
+                            if tokenData.get("channelLoc") == streamQuery.channelLoc:
+                                db.session.close()
+                                return {"results": True}, 200
+                        except (BadSignature, SignatureExpired):
+                            pass
 
                     if streamQuery is not None:
                         requestedUser = Sec.User.query.filter_by(
@@ -438,7 +454,7 @@ class api_1_rtmp_playbackauth(Resource):
                                         + requestedUser.oAuthID
                                     ).encode("utf-8")
                                 ).hexdigest()
-                            if secureHash == validHash:
+                            if secureHash and validHash and hmac.compare_digest(str(secureHash), str(validHash)):
                                 isValid = True
                             if isValid is True:
                                 if streamQuery.owningUser == requestedUser.id:

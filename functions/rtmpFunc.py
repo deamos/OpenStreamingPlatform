@@ -384,6 +384,12 @@ def rtmp_user_deauth_check(key: str, ipaddress: str) -> dict:
 
     currentTime = datetime.datetime.now(datetime.timezone.utc)
 
+    channelRequest = cachedDbCalls.getChannelByStreamKey(key)
+    if channelRequest is None:
+        channelRequest = cachedDbCalls.getChannelByLoc(key)
+        if channelRequest is not None:
+            key = channelRequest.streamKey
+
     closingStreams = Stream.Stream.query.filter_by(
         active=True,
         complete=False,
@@ -404,7 +410,8 @@ def rtmp_user_deauth_check(key: str, ipaddress: str) -> dict:
 
     db.session.commit()
 
-    channelRequest = cachedDbCalls.getChannelByStreamKey(key)
+    if channelRequest is None:
+        channelRequest = cachedDbCalls.getChannelByStreamKey(key)
 
     for streamId in closingStreamIds:
         authedStream = (

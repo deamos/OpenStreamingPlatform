@@ -5,7 +5,7 @@ ARG OSP_VERSION=0.9.11
 ARG OSP_GIT_BRANCH=build/0.9.x
 
 ARG NGINX_VERSION=1.31.9
-ARG NGINX_RTMP_VERSION=1.2.15
+ARG NGINX_WEBRTC_VERSION=0.1.1-alpha
 ARG NGINX_ZLIB_VERSION=1.3.2
 
 ARG DEFAULT_DB_URL=mysql+pymysql://osp:password@db/osp?charset=utf8mb4
@@ -60,7 +60,8 @@ EXPOSE 443/tcp
 
 # Get initial dependancies
 RUN apt update
-RUN apt install -y wget build-essential libpcre3 libpcre3-dev libssl-dev unzip libpq-dev curl git
+RUN apt install -y wget build-essential pkg-config libpcre3 libpcre3-dev libpcre2-dev libssl-dev unzip libpq-dev curl git \
+  libsrtp2-dev libopus-dev libavcodec-dev libswresample-dev libavutil-dev
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get -y install tzdata
@@ -117,21 +118,10 @@ RUN cd /tmp && \
   tar zxf nginx-${NGINX_VERSION}.tar.gz && \
   rm nginx-${NGINX_VERSION}.tar.gz
 
-# Download the NGINX-RTMP Module
-#RUN cd /tmp && \
-#  wget https://github.com/arut/nginx-rtmp-module/archive/v${NGINX_RTMP_VERSION}.tar.gz && \
-#  tar zxf v${NGINX_RTMP_VERSION}.tar.gz && rm v${NGINX_RTMP_VERSION}.tar.gz \
-
-# Download the NGINX-RTMP Module
+# Download the NGINX-HTTP-WEBRTC Module
 RUN cd /tmp && \
-  wget https://github.com/winshining/nginx-http-flv-module/archive/refs/tags/v${NGINX_RTMP_VERSION}.tar.gz && \
-  tar zxf v${NGINX_RTMP_VERSION}.tar.gz && rm v${NGINX_RTMP_VERSION}.tar.gz
-
-# Inline Patch NGINX-RTMP
-#RUN cp /opt/osp/installs/nginx-core/patches/mr-1158/1158.patch /tmp/nginx-rtmp-module-${NGINX_RTMP_VERSION}/1158.patch
-#RUN cd /tmp/nginx-rtmp-module-${NGINX_RTMP_VERSION} && patch -s -p 1 < 1158.patch
-#RUN cp /opt/osp/installs/nginx-core/patches/mr-1158/1158.patch /tmp/nginx-http-flv-module-${NGINX_RTMP_VERSION}/1158.patch
-#RUN cd /tmp/nginx-http-flv-module-${NGINX_RTMP_VERSION} && patch -s -p 1 < 1158.patch
+  wget https://github.com/deamos/nginx-http-webrtc-module/archive/refs/tags/v${NGINX_WEBRTC_VERSION}.tar.gz && \
+  tar zxf v${NGINX_WEBRTC_VERSION}.tar.gz && rm v${NGINX_WEBRTC_VERSION}.tar.gz
 
 
 RUN cd /tmp && \
@@ -143,15 +133,16 @@ RUN cd /tmp && \
     tar xfz v${NGINX_ZLIB_VERSION}.tar.gz
 
 
-# Compile NGINX with the NGINX-RTMP Module
+# Compile NGINX with the NGINX-HTTP-WEBRTC Module
 RUN cd /tmp/nginx-${NGINX_VERSION} && \
   ./configure \
   --with-http_ssl_module \
   --with-http_v2_module \
   --with-http_auth_request_module \
   --with-http_stub_status_module \
+  --with-threads \
   --with-cc-opt="-Wimplicit-fallthrough=0" \
-  --add-module=../nginx-http-flv-module-${NGINX_RTMP_VERSION} \
+  --add-module=../nginx-http-webrtc-module-${NGINX_WEBRTC_VERSION} \
   --add-module=../nginx-sticky-module-ng-master \
   --with-zlib=../zlib-${NGINX_ZLIB_VERSION} && \
   cd /tmp/nginx-${NGINX_VERSION} && make && make install
@@ -167,6 +158,7 @@ RUN cp /opt/osp/installs/nginx-core/mime.types /usr/local/nginx/conf/
 RUN cp /opt/osp/setup/nginx/locations/* /usr/local/nginx/conf/locations
 RUN cp /opt/osp/setup/nginx/upstream/osp-docker.conf /usr/local/nginx/conf/upstream
 RUN cp /opt/osp/setup/nginx/upstream/osp-edge.conf /usr/local/nginx/conf/upstream
+RUN cp /opt/osp/setup/nginx/upstream/osp-maps.conf /usr/local/nginx/conf/upstream
 RUN cp /opt/osp/installs/nginx-core/osp-custom-*.conf /usr/local/nginx/conf/custom
 
 
