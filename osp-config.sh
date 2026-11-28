@@ -251,8 +251,8 @@ _spinner_loop() {
   local i=0
   tput civis >/dev/tty 2>/dev/null || true   # hide cursor
   while [[ -f "$_SPINNER_MSG_FILE" ]]; do
-    local msg
-    msg=$(<"$_SPINNER_MSG_FILE" 2>/dev/null) || break
+    local msg=""
+    IFS= read -r msg < "$_SPINNER_MSG_FILE" 2>/dev/null || true
     printf '\r\033[K  \033[38;5;212m%s\033[0m %s' "${frames[i]}" "$msg" >/dev/tty
     i=$(( (i + 1) % ${#frames[@]} ))
     sleep 0.08
