@@ -510,6 +510,7 @@
             if (nav) nav.style.display = 'none';
             if (leftnav) leftnav.style.display = 'none';
             if (vidControls) vidControls.style.display = 'none';
+            document.body.style.overflow = 'hidden';
             if (vid) {
                 vid.style.maxHeight = '100vh';
                 vid.style.setProperty('height', '100vh', 'important');
@@ -526,6 +527,18 @@
                 if ($('#sidePanel').is(':hidden')) {
                     videoContainer.style.setProperty('width', '100%');
                 }
+                if (!videoContainer.querySelector('.osp-exit-theater-btn')) {
+                    var exitBtn = document.createElement('button');
+                    exitBtn.type = 'button';
+                    exitBtn.className = 'btn btn-dark btn-sm border border-secondary osp-exit-theater-btn';
+                    exitBtn.title = 'Exit Theater Mode (T or Esc)';
+                    exitBtn.innerHTML = '<i class="fas fa-compress-alt me-1"></i> Exit Theater';
+                    exitBtn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        disableTheaterMode();
+                    });
+                    videoContainer.appendChild(exitBtn);
+                }
             }
         }
 
@@ -537,9 +550,10 @@
             var sidePanel = document.getElementById("sidePanel");
             var videoContainer = document.getElementById("videoContainer");
 
-            if (nav) nav.style.display = 'block';
+            if (nav) nav.style.removeProperty('display');
             if (leftnav) leftnav.style.removeProperty('display');
-            if (vidControls) vidControls.style.display = 'block';
+            if (vidControls) vidControls.style.removeProperty('display');
+            document.body.style.removeProperty('overflow');
             if (vid) {
                 vid.style.maxHeight = videoMaxHeight;
                 vid.style.removeProperty('height');

@@ -1467,10 +1467,40 @@ video.vjs-tech {
   width: calc(100% - var(--side-panel-width));
   height: 100vh;
   max-height: 100vh;
-  position: fixed;
+  position: fixed !important;
   left: 0;
   top: 0;
   z-index: 850;
+  background: #000;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+#videoContainer.theater-mode video.videoStream {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 100vh !important;
+  aspect-ratio: auto !important;
+  object-fit: contain;
+}
+
+#videoContainer .osp-exit-theater-btn {
+  display: none;
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 25;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+#videoContainer.theater-mode .osp-exit-theater-btn {
+  display: inline-block;
+}
+
+#videoContainer.theater-mode:hover .osp-exit-theater-btn {
+  opacity: 0.85;
 }
 
 #videoContainer.vid-theater-mode {
