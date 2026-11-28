@@ -363,24 +363,37 @@
                         <div class="form-check form-switch">
                             <label class="form-check-label" for="enableWebRTCToggle">Enable WebRTC Playback</label>
                             <input class="form-check-input boxShadow" type="checkbox" name="enableWebRTC" id="enableWebRTCToggle"{% if sysSettings.webrtcPlaybackEnabled == True %} checked {% endif %}>
-                            <small class="text-danger"><b>Experimental - See Wiki Prior to Turning This On</b></small>
+                            <small class="text-muted">Uses built-in WebRTC (WHEP) with automatic HTTP-FLV / HLS fallback</small>
                         </div>
                     </div>
                </div>
+               <div class="row mt-2">
+                   <div class="col-md-6 mb-2">
+                       <label for="webrtcStunServer" class="form-label">WebRTC STUN Server(s)</label>
+                       <input type="text" name="webrtcStunServer" id="webrtcStunServer" class="form-control boxShadow" placeholder="stun:stun.l.google.com:19302" value="{{ sysSettings.webrtcStunServer or '' }}">
+                       <small class="text-muted">Comma-separated STUN URLs for browser ICE traversal (leave blank to disable)</small>
+                   </div>
+                   <div class="col-md-6 mb-2">
+                       <label for="webrtcTurnServer" class="form-label">WebRTC TURN Server(s) (Optional)</label>
+                       <input type="text" name="webrtcTurnServer" id="webrtcTurnServer" class="form-control boxShadow" placeholder="turn:turn.example.com:3478, turns:turn.example.com:5349" value="{{ sysSettings.webrtcTurnServer or '' }}">
+                       <small class="text-muted">Comma-separated TURN/TURNS relay URLs for strict NAT / firewall traversal</small>
+                   </div>
+               </div>
                <div class="row">
-                   <div class="col">
-                       <label for="webRTCSignalEndpointProtocolSelect" class="form-label">WebRTC Signalling Endpoint</label>
-                       <div class="input-group mb-3">
-                           <div class="col-2 me-2">
-                               <select name="webRTCSignalEndpointProtocol" id="webRTCSignalEndpointProtocolSelect" class="form-select"">
-                                   <option value="ws://" {% if sysSettings.webrtcSignalProtocol=="ws://" %}selected{% endif %}>ws://</option>
-                                   <option value="wss://" {% if sysSettings.webrtcSignalProtocol=="wss://" %}selected{% endif %}>wss://</option>
-                               </select>
-                           </div>
-                           <div class="col-6">
-                                <input type="text" class="form-control" id="webRTCSignalEndpointInput" name="webRTCSignalEndpoint" {% if sysSettings.webrtcSignalURL != None %}value="{{sysSettings.webrtcSignalURL}}"{% endif %}>
-                           </div>
+                   <div class="col-md-6 mb-2">
+                       <label for="webrtcTurnUsername" class="form-label">WebRTC TURN Username (Leave blank for coturn shared-secret)</label>
+                       <input type="text" name="webrtcTurnUsername" id="webrtcTurnUsername" class="form-control boxShadow" autocomplete="off" value="{{ sysSettings.webrtcTurnUsername or '' }}">
+                       <small class="text-muted">Recommended: leave blank and put your coturn <code>static-auth-secret</code> in Credential for ephemeral 1-hour tokens</small>
+                   </div>
+                   <div class="col-md-6 mb-2">
+                       <label for="webrtcTurnCredential" class="form-label">WebRTC TURN Credential / Shared Secret</label>
+                       <input type="password" name="webrtcTurnCredential" id="webrtcTurnCredential" class="form-control boxShadow" autocomplete="new-password" placeholder="{% if sysSettings.webrtcTurnCredential %}•••••••• (leave blank to keep existing){% else %}Enter TURN password or coturn shared secret{% endif %}" value="">
+                       {% if sysSettings.webrtcTurnCredential %}
+                       <div class="form-check mt-1">
+                           <input class="form-check-input" type="checkbox" name="clearWebrtcTurnCredential" id="clearWebrtcTurnCredential">
+                           <label class="form-check-label small text-muted" for="clearWebrtcTurnCredential">Clear saved TURN credential</label>
                        </div>
+                       {% endif %}
                    </div>
                </div>
                <div class="row">

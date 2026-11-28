@@ -108,48 +108,56 @@ function exitRoom(room) {
 }
 
 // Begin Live Player Handler
-//Fixes for VideoJS on Disconnect to Force a Reconnect when the readyState is stuck at 2 or when a live stream starts after having been offline
+// Supports both OSPWebRTCPlayer (WHEP + HLS fallback) and legacy VideoJS
 function monitor_vid(vidplayer){
 
-    videoJSObj = vidplayer;
-    currentReadyState = videoJSObj.readyState();
-
-    videoContainer = document.getElementById('videoContainer');
-    offlineWindow = document.getElementById('offlineImage');
+    var isWebRTC = vidplayer && typeof vidplayer.start === 'function' && typeof vidplayer.getState === 'function';
+    var videoContainer = document.getElementById('videoContainer');
+    var offlineWindow = document.getElementById('offlineImage');
 
     $.getJSON('/apiv1/channel/' + channelLocation + '/streams', function(data) {
         var streamList = data['results'];
 
         if (streamList.length > 0) {
-            var currentStream = streamList[0];
-
             videoContainer.style.display = "block";
             offlineWindow.style.display = "none";
 
-            if (currentReadyState <= 2) {
-                try {
-                    videoJSObj.reset();
-                    videoJSObj.src(streamURL);
-                    videoJSObj.pause();
-                    videoJSObj.trigger('loadstart');
-                    videoJSObj.play();
-                } catch (e) {
-                    console.log("OSP tried restarting the stream but had an issue:" + e)
+            if (isWebRTC) {
+                var st = vidplayer.getState();
+                if (st === 'idle' || st === 'error') {
+                    vidplayer.start();
+                }
+            } else {
+                var currentReadyState = vidplayer.readyState();
+                if (currentReadyState <= 2) {
+                    try {
+                        vidplayer.reset();
+                        vidplayer.src(streamURL);
+                        vidplayer.pause();
+                        vidplayer.trigger('loadstart');
+                        vidplayer.play();
+                    } catch (e) {
+                        console.log("OSP tried restarting the stream but had an issue:" + e)
+                    }
                 }
             }
-
         } else {
             try {
-                videoJSObj.pause();
-                videoJSObj.reset();
+                if (isWebRTC) {
+                    if (vidplayer.getState() !== 'idle') {
+                        vidplayer.stop();
+                    }
+                } else {
+                    vidplayer.pause();
+                    vidplayer.reset();
+                }
                 videoContainer.style.display = "none";
                 offlineWindow.style.display = "block";
             } catch(e) {
-                console.log("OSP tried restarting the stream but had an issue:" + e)
+                console.log("OSP tried stopping the stream but had an issue:" + e)
             }
         }
     });
-    var lastVideoState = currentReadyState;
 }
 
 // Execute the Video Monitor Script on Page Load

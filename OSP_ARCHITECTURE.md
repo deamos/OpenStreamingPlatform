@@ -55,8 +55,8 @@ Open Streaming Platform is a self-hosted, open-source video streaming server —
 
 ```
                       ┌──────────────────────────────────┐
-  OBS/Broadcaster ───▶│  Nginx (port 1935 RTMP)          │
-                      │  nginx-rtmp / nginx-http-flv      │
+  OBS/Broadcaster ───▶│  Nginx (1935 RTMP / WHIP+WHEP)   │
+                      │  nginx-http-webrtc-module        │
                       └──────────────┬───────────────────┘
                                      │ RTMP auth callbacks
                                      ▼
@@ -189,7 +189,7 @@ All routes are organized as Flask blueprints in `blueprints/`:
 
 ### Build
 OSP uses a **custom-compiled nginx** from source at `/usr/local/nginx/`, NOT the distro package. The build includes:
-- `nginx-http-flv-module` — replaces the older `nginx-rtmp-module`; handles RTMP ingest and HLS output
+- `nginx-http-webrtc-module` — replaces `nginx-http-flv-module`; handles RTMP/WHIP ingest, built-in WebRTC (WHEP) playback over UDP (port 8000), and HLS/DASH output
 - `nginx-sticky-module-ng` — sticky session load balancing for the OSP-Core upstream
 - `http_auth_request_module` — enables sub-request authentication (used by `/ospAuth`)
 - `http_ssl_module`, `http_v2_module`, `http_stub_status_module`

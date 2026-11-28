@@ -355,6 +355,16 @@ def admin_page():
             sysSettings.allowComments = allowComments
             sysSettings.systemTheme = theme
             sysSettings.webrtcPlaybackEnabled = webRTCPlaybackEnabled
+            if "webrtcStunServer" in request.form:
+                sysSettings.webrtcStunServer = request.form["webrtcStunServer"].strip()
+            if "webrtcTurnServer" in request.form:
+                sysSettings.webrtcTurnServer = request.form["webrtcTurnServer"].strip()
+            if "webrtcTurnUsername" in request.form:
+                sysSettings.webrtcTurnUsername = request.form["webrtcTurnUsername"].strip()
+            if "clearWebrtcTurnCredential" in request.form:
+                sysSettings.webrtcTurnCredential = ""
+            elif "webrtcTurnCredential" in request.form and request.form["webrtcTurnCredential"].strip() != "":
+                sysSettings.webrtcTurnCredential = request.form["webrtcTurnCredential"].strip()
             if "mainPageSort" in request.form:
                 sysSettings.sortMainBy = int(request.form["mainPageSort"])
             if "limitMaxChannels" in request.form:
@@ -385,15 +395,6 @@ def admin_page():
             sysSettings.maintenanceMode = maintenanceMode
             sysSettings.maxClipLength = int(clipMaxLength)
             sysSettings.buildEdgeOnRestart = buildEdgeOnRestart
-            sysSettings.webrtcSignalProtocol = request.form[
-                "webRTCSignalEndpointProtocol"
-            ]
-            if request.form["webRTCSignalEndpoint"].strip() != "":
-                sysSettings.webrtcSignalURL = request.form[
-                    "webRTCSignalEndpoint"
-                ].strip()
-            else:
-                sysSettings.webrtcSignalURL = None
 
             if systemLogo is not None:
                 sysSettings.systemLogo = systemLogo

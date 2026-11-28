@@ -3,13 +3,17 @@ import requests
 import logging
 import threading
 
-from flask import Blueprint, request, redirect, abort
+from flask import Blueprint, Response, request, redirect, abort
 
 from globals import globalvars
 
 logger = logging.getLogger("osp-rtmp")
 
 rtmp_bp = Blueprint("rtmp", __name__)
+
+# In-memory routing state between /auth-key (stream) and /auth-route (stream-ingest)
+_stream_route_types = {}
+_stream_key_to_loc = {}
 
 def log_stream(stream, channel_loc, dest_name):
     try:
@@ -72,6 +76,8 @@ def streamkey_check():
 
     key = request.form["name"]
     ipaddress = request.form["addr"]
+    flashver = request.form.get("flashver", "rtmp")
+    logger.info(f"Stage 1 auth request from {ipaddress} (protocol: {flashver})")
 
     # Execute Stage 1 RTMP Authentication
     stage1Request = requests.post(
@@ -82,22 +88,53 @@ def streamkey_check():
         stage1Response = stage1Request.json()
         if stage1Response["results"]["success"] is True:
             channelLocation = stage1Response["results"]["channelLoc"]
+            streamType = stage1Response["results"]["type"]
 
-            # Redirect based on API Response of Stream Type and Expected Stage 2 Handoff
-            if stage1Response["results"]["type"] == "adaptive":
-                return redirect(
-                    "rtmp://127.0.0.1/stream-data-adapt/" + channelLocation, code=302
-                )
-            else:
-                return redirect(
-                    "rtmp://127.0.0.1/stream-data/" + channelLocation, code=302
-                )
+            _stream_route_types[channelLocation] = streamType
+            _stream_key_to_loc[key] = channelLocation
+            if len(_stream_route_types) > 1000:
+                _stream_route_types.pop(next(iter(_stream_route_types)))
+            if len(_stream_key_to_loc) > 1000:
+                _stream_key_to_loc.pop(next(iter(_stream_key_to_loc)))
+
+            # In-place stream name rewrite on `application stream` (<streamKey> -> <channelLoc>)
+            # so WHEP viewers get the direct WebRTC->WebRTC RTP fast-path without exposing
+            # the secret streamKey, while `exec ffmpeg` feeds `stream-ingest` -> /auth-route.
+            resp = Response("", status=302, headers={"Location": channelLocation})
+            resp.autocorrect_location_header = False
+            return resp
         else:
             returnMessage = stage1Response
             print(returnMessage)
             return abort(400)
     else:
         return abort(400)
+
+
+@rtmp_bp.route("/auth-route", methods=["POST"])
+def stream_ingest_route():
+    if request.remote_addr not in ("127.0.0.1", "::1"):
+        return abort(403)
+    channelLocation = request.form["name"]
+    streamType = _stream_route_types.get(channelLocation)
+
+    if streamType is None:
+        try:
+            sysSettingsRequest = requests.get(globalvars.apiLocation + "/apiv1/server")
+            if sysSettingsRequest.status_code == 200:
+                sysSettingsResults = sysSettingsRequest.json()
+                if sysSettingsResults.get("results", {}).get("adaptiveStreaming") is True:
+                    streamType = "adaptive"
+        except Exception as e:
+            logger.warning(f"Failed to query server settings in /auth-route: {e}")
+
+    if streamType == "adaptive":
+        return redirect(
+            "rtmp://127.0.0.1/stream-data-adapt/" + channelLocation, code=302
+        )
+    return redirect(
+        "rtmp://127.0.0.1/stream-data/" + channelLocation, code=302
+    )
 
 
 @rtmp_bp.route("/auth-user", methods=["POST"])
@@ -279,6 +316,8 @@ def user_deauth_check():
 
     key = request.form["name"]
     ipaddress = request.form["addr"]
+    flashver = request.form.get("flashver", "rtmp")
+    logger.info(f"Stream close request from {ipaddress} (protocol: {flashver})")
 
     # Execute Stream Close Request
     streamCloseRequest = requests.post(
@@ -289,6 +328,8 @@ def user_deauth_check():
         streamCloseResponse = streamCloseRequest.json()
         if streamCloseResponse["results"]["success"] is True:
             channelLocation = streamCloseResponse["results"]["channelLoc"]
+            _stream_route_types.pop(channelLocation, None)
+            _stream_key_to_loc.pop(key, None)
 
             # End RTMP Restream Function
             if channelLocation in globalvars.restreamSubprocesses:
@@ -357,7 +398,10 @@ def rec_Complete_handler():
 def stream_force_close():
     key = request.form["name"]
     if key != None and key.strip() != "":
-        dropRequest = requests.get(f"http://127.0.0.1:9000/control/client?app=stream&name={key}")
+        targetName = _stream_key_to_loc.get(key, key)
+        dropRequest = requests.get(f"http://127.0.0.1:9000/control/drop/publisher?app=stream&name={targetName}")
+        if targetName != key:
+            requests.get(f"http://127.0.0.1:9000/control/drop/publisher?app=stream&name={key}")
         return "OK"
     else:
         abort(400)

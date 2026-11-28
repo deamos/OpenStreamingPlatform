@@ -91,6 +91,9 @@ def init(context):
     context.jinja_env.filters["panelTypeIdToPanelTypeName"] = panelTypeIdToPanelTypeName
     context.jinja_env.filters["getLiveStream"] = getLiveStream
     context.jinja_env.filters["getLiveStreamURL"] = getLiveStreamURL
+    context.jinja_env.filters["getLiveWebRTCURL"] = getLiveWebRTCURL
+    context.jinja_env.filters["getLiveFLVURL"] = getLiveFLVURL
+    context.jinja_env.filters["getWebRTCIceServers"] = getWebRTCIceServers
     context.jinja_env.filters["getGlobalPanelArg"] = getGlobalPanelArg
     context.jinja_env.filters["getPanel"] = getPanel
     context.jinja_env.filters["getChannelPanels"] = getChannelPanels
@@ -612,6 +615,83 @@ def getLiveStreamURL(channel: list) -> str:
         else:
             streamURL = "/live/" + channel.channelLoc + "/index.m3u8"
     return streamURL
+
+
+def getLiveWebRTCURL(channel) -> str:
+    sysSettings = cachedDbCalls.getSystemSettings()
+    edgeQuery = settings.edgeStreamer.query.filter_by(active=True).with_entities(settings.edgeStreamer.id).first()
+
+    if sysSettings.proxyFQDN is not None:
+        baseURL = f"{sysSettings.siteProtocol}{sysSettings.proxyFQDN}/whep/{channel.channelLoc}"
+    elif edgeQuery is not None:
+        baseURL = f"/edge-whep/{channel.channelLoc}"
+    else:
+        baseURL = f"/whep/{channel.channelLoc}"
+
+    if channel.protected and sysSettings.protectionEnabled and current_user.is_authenticated:
+        token = generatePlaybackAuthToken(channel.channelLoc)
+        baseURL = f"{baseURL}?username={current_user.username}&hash={token}"
+    return baseURL
+
+
+def getLiveFLVURL(channel) -> str:
+    sysSettings = cachedDbCalls.getSystemSettings()
+    edgeQuery = settings.edgeStreamer.query.filter_by(active=True).with_entities(settings.edgeStreamer.id).first()
+
+    authSuffix = ""
+    if channel.protected and sysSettings.protectionEnabled and current_user.is_authenticated:
+        token = generatePlaybackAuthToken(channel.channelLoc)
+        authSuffix = f"&username={current_user.username}&hash={token}"
+
+    if sysSettings.proxyFQDN is not None:
+        return f"{sysSettings.siteProtocol}{sysSettings.proxyFQDN}/flv?port=1935&app=stream&stream={channel.channelLoc}{authSuffix}"
+    elif edgeQuery is not None:
+        return f"/edge-flv/{channel.channelLoc}"
+    return f"/flv?port=1935&app=stream&stream={channel.channelLoc}{authSuffix}"
+
+
+def getWebRTCIceServers(sysSettings=None) -> list:
+    import base64
+    import hashlib
+    import hmac
+    import time
+
+    if sysSettings is None:
+        sysSettings = cachedDbCalls.getSystemSettings()
+    iceServers = []
+
+    stunRaw = getattr(sysSettings, "webrtcStunServer", None)
+    if stunRaw:
+        stunUrls = [u.strip() for u in stunRaw.split(",") if u.strip()]
+        if stunUrls:
+            iceServers.append({"urls": stunUrls if len(stunUrls) > 1 else stunUrls[0]})
+
+    turnRaw = getattr(sysSettings, "webrtcTurnServer", None)
+    if turnRaw:
+        turnUrls = [u.strip() for u in turnRaw.split(",") if u.strip()]
+        if turnUrls:
+            turnEntry = {"urls": turnUrls if len(turnUrls) > 1 else turnUrls[0]}
+            turnUser = (getattr(sysSettings, "webrtcTurnUsername", None) or "").strip()
+            turnCred = (getattr(sysSettings, "webrtcTurnCredential", None) or "").strip()
+            if turnCred and not turnUser:
+                # coturn REST API ephemeral HMAC-SHA1 credentials (use-auth-secret)
+                expiry = int(time.time()) + 3600
+                ephemeralUser = f"{expiry}:osp"
+                digest = hmac.new(
+                    turnCred.encode("utf-8"),
+                    ephemeralUser.encode("utf-8"),
+                    hashlib.sha1,
+                ).digest()
+                turnEntry["username"] = ephemeralUser
+                turnEntry["credential"] = base64.b64encode(digest).decode("ascii")
+            else:
+                if turnUser:
+                    turnEntry["username"] = turnUser
+                if turnCred:
+                    turnEntry["credential"] = turnCred
+            iceServers.append(turnEntry)
+
+    return iceServers
 
 
 def getGlobalPanelArg(panelId: int, arg: str) -> str:

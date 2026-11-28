@@ -35,8 +35,10 @@ class settings(db.Model):
     maxVideoRetention = db.Column(db.Integer)
     maxClipRetention = db.Column(db.Integer)
     webrtcPlaybackEnabled = db.Column(db.Boolean)
-    webrtcSignalProtocol = db.Column(db.String(128))
-    webrtcSignalURL = db.Column(db.String(1024))
+    webrtcStunServer = db.Column(db.String(512))
+    webrtcTurnServer = db.Column(db.String(512))
+    webrtcTurnUsername = db.Column(db.String(256))
+    webrtcTurnCredential = db.Column(db.String(512))
 
     def __init__(
         self,
@@ -80,7 +82,11 @@ class settings(db.Model):
         self.maxVideoUploadFileSize = 4096
         self.maxThumbnailUploadFileSize = 8
         self.maxStickerUploadFileSize = 1
-        self.webrtcPlaybackEnabled = False
+        self.webrtcPlaybackEnabled = True
+        self.webrtcStunServer = "stun:stun.l.google.com:19302"
+        self.webrtcTurnServer = ""
+        self.webrtcTurnUsername = ""
+        self.webrtcTurnCredential = ""
 
     def __repr__(self):
         return "<id %r>" % self.id
