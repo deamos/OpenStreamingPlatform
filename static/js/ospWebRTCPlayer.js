@@ -56,6 +56,9 @@
             this.videoCheckTimer = null;
             this._badgeHideTimer = null;
             this._badgeHovered = false;
+            this._menuOpen = false;
+            this._badgeWrap = null;
+            this._badgeMenu = null;
             this.state = 'idle'; // idle | connecting | playing | paused | error
             this.mode = null;    // webrtc | flv | hls
             this._starting = false;
@@ -151,44 +154,58 @@
             parent.appendChild(unmuteBtn);
             this._unmuteBtn = unmuteBtn;
 
-            // Subtle transport badge (WebRTC / FLV / HLS) with click-to-switch; auto-hides with controls
+            // Transport switcher dropdown (WebRTC / HTTP-FLV / HLS); auto-hides with controls
+            var wrap = document.createElement('div');
+            wrap.className = 'osp-transport-switcher';
+            wrap.style.cssText = 'position:absolute;top:12px;right:12px;z-index:25;display:none;opacity:0;pointer-events:none;transition:opacity 0.25s ease;';
+
             var badge = document.createElement('button');
             badge.type = 'button';
             badge.className = 'badge bg-dark border border-secondary osp-transport-badge';
-            badge.title = 'Click to switch transport (WebRTC / HTTP-FLV / HLS)';
-            badge.style.cssText = 'position:absolute;top:12px;right:12px;z-index:20;display:none;cursor:pointer;opacity:0;pointer-events:none;transition:opacity 0.25s ease;font-size:0.72rem;padding:4px 8px;';
-            badge.addEventListener('mouseenter', () => {
+            badge.title = 'Select playback transport';
+            badge.style.cssText = 'cursor:pointer;font-size:0.75rem;padding:5px 9px;display:inline-flex;align-items:center;gap:4px;';
+
+            var menu = document.createElement('div');
+            menu.className = 'osp-transport-menu';
+            menu.style.cssText = 'display:none;position:absolute;top:calc(100% + 4px);right:0;min-width:128px;background:rgba(20,22,26,0.96);border:1px solid rgba(255,255,255,0.18);border-radius:6px;padding:4px 0;box-shadow:0 4px 14px rgba(0,0,0,0.5);z-index:30;';
+
+            badge.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (this._menuOpen) {
+                    this._closeTransportMenu();
+                } else {
+                    this._openTransportMenu();
+                }
+            });
+
+            wrap.addEventListener('mouseenter', () => {
                 this._badgeHovered = true;
                 this._showBadgeTemporarily(false);
             });
-            badge.addEventListener('mouseleave', () => {
+            wrap.addEventListener('mouseleave', () => {
                 this._badgeHovered = false;
-                this._scheduleBadgeHide();
-            });
-            badge.addEventListener('click', (e) => {
-                e.stopPropagation();
-                if (this.mode === 'webrtc') {
-                    if (this.options.flvUrl && typeof window.mpegts !== 'undefined' && window.mpegts.isSupported()) {
-                        this.switchMode('flv');
-                    } else if (this.options.hlsUrl) {
-                        this.switchMode('hls');
-                    }
-                } else if (this.mode === 'flv') {
-                    if (this.options.hlsUrl) {
-                        this.switchMode('hls');
-                    } else if (this.options.whepUrl) {
-                        this.switchMode('webrtc');
-                    }
-                } else if (this.mode === 'hls') {
-                    if (this.options.whepUrl) {
-                        this.switchMode('webrtc');
-                    } else if (this.options.flvUrl) {
-                        this.switchMode('flv');
-                    }
+                if (!this._menuOpen) {
+                    this._scheduleBadgeHide();
                 }
             });
-            parent.appendChild(badge);
+
+            wrap.appendChild(badge);
+            wrap.appendChild(menu);
+            parent.appendChild(wrap);
+            this._badgeWrap = wrap;
             this._badgeEl = badge;
+            this._badgeMenu = menu;
+
+            document.addEventListener('click', (e) => {
+                if (this._menuOpen && this._badgeWrap && !this._badgeWrap.contains(e.target)) {
+                    this._closeTransportMenu();
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                if (this._menuOpen && e.key === 'Escape') {
+                    this._closeTransportMenu();
+                }
+            });
 
             var showOnActivity = () => {
                 this._showBadgeTemporarily(true);
@@ -197,21 +214,86 @@
             parent.addEventListener('mouseenter', showOnActivity);
             parent.addEventListener('touchstart', showOnActivity, { passive: true });
             parent.addEventListener('mouseleave', () => {
-                if (!this._badgeHovered) {
+                if (!this._badgeHovered && !this._menuOpen) {
                     this._hideBadgeVisual();
                 }
             });
         }
 
+        _getAvailableTransports() {
+            var list = [];
+            if (this.options.whepUrl && typeof window.RTCPeerConnection === 'function') {
+                list.push({ id: 'webrtc', label: 'WebRTC' });
+            }
+            if (this.options.flvUrl && typeof window.mpegts !== 'undefined' && window.mpegts.isSupported()) {
+                list.push({ id: 'flv', label: 'HTTP-FLV' });
+            }
+            if (this.options.hlsUrl) {
+                list.push({ id: 'hls', label: 'HLS' });
+            }
+            return list;
+        }
+
+        _renderTransportMenu() {
+            if (!this._badgeMenu) return;
+            this._badgeMenu.innerHTML = '';
+            var transports = this._getAvailableTransports();
+            transports.forEach((t) => {
+                var item = document.createElement('button');
+                item.type = 'button';
+                var isActive = this.mode === t.id;
+                item.style.cssText = 'display:flex;align-items:center;justify-content:space-between;width:100%;background:transparent;border:none;color:' + (isActive ? '#fff' : 'rgba(255,255,255,0.8)') + ';font-size:0.78rem;padding:6px 12px;text-align:left;cursor:pointer;font-weight:' + (isActive ? '600' : '400') + ';';
+                var labelSpan = document.createElement('span');
+                labelSpan.textContent = t.label;
+                var checkSpan = document.createElement('span');
+                checkSpan.textContent = isActive ? '✓' : '';
+                checkSpan.style.cssText = 'margin-left:10px;color:#4ade80;';
+                item.appendChild(labelSpan);
+                item.appendChild(checkSpan);
+                item.addEventListener('mouseenter', () => {
+                    item.style.background = 'rgba(255,255,255,0.12)';
+                });
+                item.addEventListener('mouseleave', () => {
+                    item.style.background = 'transparent';
+                });
+                item.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this._closeTransportMenu();
+                    if (this.mode !== t.id) {
+                        this.switchMode(t.id);
+                    }
+                });
+                this._badgeMenu.appendChild(item);
+            });
+        }
+
+        _openTransportMenu() {
+            if (!this._badgeMenu) return;
+            this._renderTransportMenu();
+            this._menuOpen = true;
+            this._badgeMenu.style.display = 'block';
+            this._showBadgeTemporarily(false);
+        }
+
+        _closeTransportMenu() {
+            this._menuOpen = false;
+            if (this._badgeMenu) {
+                this._badgeMenu.style.display = 'none';
+            }
+            if (!this._badgeHovered) {
+                this._scheduleBadgeHide();
+            }
+        }
+
         _showBadgeTemporarily(autoHide) {
-            if (!this._badgeEl || this._badgeEl.style.display === 'none') return;
+            if (!this._badgeWrap || this._badgeWrap.style.display === 'none') return;
             if (this._badgeHideTimer) {
                 clearTimeout(this._badgeHideTimer);
                 this._badgeHideTimer = null;
             }
-            this._badgeEl.style.opacity = '0.78';
-            this._badgeEl.style.pointerEvents = 'auto';
-            if (autoHide !== false) {
+            this._badgeWrap.style.opacity = '0.9';
+            this._badgeWrap.style.pointerEvents = 'auto';
+            if (autoHide !== false && !this._menuOpen) {
                 this._scheduleBadgeHide();
             }
         }
@@ -221,10 +303,10 @@
                 clearTimeout(this._badgeHideTimer);
                 this._badgeHideTimer = null;
             }
-            if (this._badgeHovered) return;
+            if (this._badgeHovered || this._menuOpen) return;
             this._badgeHideTimer = setTimeout(() => {
                 this._badgeHideTimer = null;
-                if (!this._badgeHovered && this.video && !this.video.paused) {
+                if (!this._badgeHovered && !this._menuOpen && this.video && !this.video.paused) {
                     this._hideBadgeVisual();
                 }
             }, 2500);
@@ -235,9 +317,13 @@
                 clearTimeout(this._badgeHideTimer);
                 this._badgeHideTimer = null;
             }
-            if (this._badgeEl) {
-                this._badgeEl.style.opacity = '0';
-                this._badgeEl.style.pointerEvents = 'none';
+            this._menuOpen = false;
+            if (this._badgeMenu) {
+                this._badgeMenu.style.display = 'none';
+            }
+            if (this._badgeWrap) {
+                this._badgeWrap.style.opacity = '0';
+                this._badgeWrap.style.pointerEvents = 'none';
             }
         }
 
@@ -254,25 +340,26 @@
         }
 
         _updateBadge() {
-            if (!this._badgeEl) return;
+            if (!this._badgeEl || !this._badgeWrap) return;
             if (this.state === 'playing' || this.state === 'connecting' || this.state === 'paused') {
                 if (this.mode === 'webrtc') {
-                    this._badgeEl.textContent = 'WebRTC';
-                    this._badgeEl.style.display = 'inline-block';
+                    this._badgeEl.textContent = 'WebRTC ▾';
                 } else if (this.mode === 'flv') {
-                    this._badgeEl.textContent = 'HTTP-FLV';
-                    this._badgeEl.style.display = 'inline-block';
+                    this._badgeEl.textContent = 'HTTP-FLV ▾';
                 } else if (this.mode === 'hls') {
-                    this._badgeEl.textContent = 'HLS';
-                    this._badgeEl.style.display = 'inline-block';
+                    this._badgeEl.textContent = 'HLS ▾';
                 } else {
-                    this._badgeEl.style.display = 'none';
+                    this._badgeWrap.style.display = 'none';
                     return;
+                }
+                this._badgeWrap.style.display = 'inline-block';
+                if (this._menuOpen) {
+                    this._renderTransportMenu();
                 }
                 this._showBadgeTemporarily(this.state !== 'paused');
             } else {
                 this._hideBadgeVisual();
-                this._badgeEl.style.display = 'none';
+                this._badgeWrap.style.display = 'none';
             }
         }
 
