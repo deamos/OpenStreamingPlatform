@@ -521,6 +521,7 @@
                 sidePanel.style.position = 'fixed';
                 sidePanel.style.top = '0';
                 sidePanel.style.right = '0';
+                sidePanel.style.zIndex = '860';
             }
             if (videoContainer) {
                 videoContainer.classList.add('theater-mode');
@@ -564,6 +565,7 @@
                 sidePanel.style.removeProperty('position');
                 sidePanel.style.removeProperty('top');
                 sidePanel.style.removeProperty('right');
+                sidePanel.style.removeProperty('z-index');
             }
             if (videoContainer) {
                 videoContainer.classList.remove('theater-mode');

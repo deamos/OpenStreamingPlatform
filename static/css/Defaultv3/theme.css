@@ -1464,7 +1464,7 @@ video.vjs-tech {
 }
 
 #videoContainer.theater-mode {
-  width: calc(100% - var(--side-panel-width));
+  width: calc(100% - clamp(350px, 23.5vw, 650px));
   height: 100vh;
   max-height: 100vh;
   position: fixed !important;
@@ -1475,6 +1475,12 @@ video.vjs-tech {
   display: flex !important;
   align-items: center;
   justify-content: center;
+}
+
+@media (max-width: 1199px) {
+  #videoContainer.theater-mode {
+    width: 100%;
+  }
 }
 
 #videoContainer.theater-mode video.videoStream {
