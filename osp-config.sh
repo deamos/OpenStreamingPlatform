@@ -244,14 +244,15 @@ show_menu() {
 # ---- Persistent Background Spinner ----
 _SPINNER_PID=""
 _SPINNER_MSG_FILE=""
+_SPINNER_PID_FILE="/tmp/osp-config-spinner-$$.pid"
 
 _spinner_loop() {
   local frames=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏')
   local i=0
   tput civis >/dev/tty 2>/dev/null || true   # hide cursor
-  while true; do
+  while [[ -f "$_SPINNER_MSG_FILE" ]]; do
     local msg
-    msg=$(<"$_SPINNER_MSG_FILE")
+    msg=$(<"$_SPINNER_MSG_FILE" 2>/dev/null) || break
     printf '\r\033[K  \033[38;5;212m%s\033[0m %s' "${frames[i]}" "$msg" >/dev/tty
     i=$(( (i + 1) % ${#frames[@]} ))
     sleep 0.08
@@ -259,29 +260,41 @@ _spinner_loop() {
 }
 
 start_spinner() {
+  local existing_pid="$_SPINNER_PID"
+  if [[ -z "$existing_pid" ]] && [[ -f "$_SPINNER_PID_FILE" ]]; then
+    existing_pid=$(<"$_SPINNER_PID_FILE" 2>/dev/null || true)
+  fi
   # If already running, just update the message
-  if [[ -n "$_SPINNER_PID" ]] && kill -0 "$_SPINNER_PID" 2>/dev/null; then
+  if [[ -n "$existing_pid" ]] && kill -0 "$existing_pid" 2>/dev/null && [[ -n "$_SPINNER_MSG_FILE" ]] && [[ -f "$_SPINNER_MSG_FILE" ]]; then
     echo "$1" > "$_SPINNER_MSG_FILE"
     return
   fi
-  _SPINNER_MSG_FILE=$(mktemp)
+  stop_spinner
+  _SPINNER_MSG_FILE="/tmp/osp-config-spinner-$$.msg"
   echo "$1" > "$_SPINNER_MSG_FILE"
   _spinner_loop &
   _SPINNER_PID=$!
+  echo "$_SPINNER_PID" > "$_SPINNER_PID_FILE"
 }
 
 update_spinner() {
-  if [[ -n "$_SPINNER_MSG_FILE" ]]; then
-    echo "$1" > "$_SPINNER_MSG_FILE"
+  local msg_file="${_SPINNER_MSG_FILE:-/tmp/osp-config-spinner-$$.msg}"
+  if [[ -f "$msg_file" ]]; then
+    echo "$1" > "$msg_file"
   fi
 }
 
 stop_spinner() {
-  if [[ -n "$_SPINNER_PID" ]]; then
-    kill "$_SPINNER_PID" 2>/dev/null || true
-    wait "$_SPINNER_PID" 2>/dev/null || true
-    _SPINNER_PID=""
+  local pid="$_SPINNER_PID"
+  if [[ -z "$pid" ]] && [[ -f "$_SPINNER_PID_FILE" ]]; then
+    pid=$(<"$_SPINNER_PID_FILE" 2>/dev/null || true)
   fi
+  if [[ -n "$pid" ]]; then
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+  fi
+  _SPINNER_PID=""
+  rm -f "$_SPINNER_PID_FILE" "/tmp/osp-config-spinner-$$.msg"
   [[ -n "$_SPINNER_MSG_FILE" ]] && rm -f "$_SPINNER_MSG_FILE"
   _SPINNER_MSG_FILE=""
   printf '\r\033[K' >/dev/tty 2>/dev/null || true    # clear spinner line
@@ -299,7 +312,11 @@ run_with_spinner() {
 
 # Update the spinner status (used inside install/upgrade functions)
 log_step() {
-  if [[ -n "$_SPINNER_PID" ]] && kill -0 "$_SPINNER_PID" 2>/dev/null; then
+  local pid="$_SPINNER_PID"
+  if [[ -z "$pid" ]] && [[ -f "$_SPINNER_PID_FILE" ]]; then
+    pid=$(<"$_SPINNER_PID_FILE" 2>/dev/null || true)
+  fi
+  if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
     update_spinner "$1"
   else
     # Spinner not running — start one
