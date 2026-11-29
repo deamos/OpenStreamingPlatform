@@ -15,7 +15,7 @@ OSP_VERSION=$(<version)
 readonly OSP_VERSION
 
 readonly NGINX_BUILD_VERSION="1.31.9"
-readonly NGINX_WEBRTC_VERSION="0.1.1-alpha"
+readonly NGINX_WEBRTC_VERSION="0.1.2-alpha"
 readonly NGINX_ZLIB_VERSION="1.3.2"
 readonly EJABBERD_VERSION="23.04"
 
@@ -593,7 +593,7 @@ compile_nginx_core() {
       --with-threads \
       --add-module="../nginx-http-webrtc-module-$NGINX_WEBRTC_VERSION" \
       "--with-zlib=../zlib-$NGINX_ZLIB_VERSION" \
-      --with-cc-opt="-Wimplicit-fallthrough=0"
+      --with-cc-opt="-O2 -Wimplicit-fallthrough=0"
   ) >> "$OSPLOG" 2>&1; then
     log_msg "ERROR" "Failed to configure Nginx build."
     return 1

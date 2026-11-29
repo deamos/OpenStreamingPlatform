@@ -5,7 +5,7 @@ ARG OSP_VERSION=0.9.11
 ARG OSP_GIT_BRANCH=build/0.9.x
 
 ARG NGINX_VERSION=1.31.9
-ARG NGINX_WEBRTC_VERSION=0.1.1-alpha
+ARG NGINX_WEBRTC_VERSION=0.1.2-alpha
 ARG NGINX_ZLIB_VERSION=1.3.2
 
 ARG DEFAULT_DB_URL=mysql+pymysql://osp:password@db/osp?charset=utf8mb4
@@ -141,7 +141,7 @@ RUN cd /tmp/nginx-${NGINX_VERSION} && \
   --with-http_auth_request_module \
   --with-http_stub_status_module \
   --with-threads \
-  --with-cc-opt="-Wimplicit-fallthrough=0" \
+  --with-cc-opt="-O2 -Wimplicit-fallthrough=0" \
   --add-module=../nginx-http-webrtc-module-${NGINX_WEBRTC_VERSION} \
   --add-module=../nginx-sticky-module-ng-master \
   --with-zlib=../zlib-${NGINX_ZLIB_VERSION} && \

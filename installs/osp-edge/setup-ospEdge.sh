@@ -6,7 +6,7 @@ cwd=$PWD
 read -p 'Enter the IP Address of the Primary OSP Node:' ipaddress
 
 NGINX_VERSION="1.31.9"
-NGINX_WEBRTC_VERSION="0.1.1-alpha"
+NGINX_WEBRTC_VERSION="0.1.2-alpha"
 NGINX_ZLIB_VERSION="1.3.2"
 
 # Get Dependancies
@@ -24,7 +24,7 @@ then
         sudo tar xvfz "zlib-${NGINX_ZLIB_VERSION}.tar.gz"
         if cd "nginx-${NGINX_VERSION}"
         then
-                ./configure --with-http_ssl_module --with-http_v2_module --with-http_auth_request_module --with-threads --add-module="../nginx-http-webrtc-module-${NGINX_WEBRTC_VERSION}" --with-zlib="../zlib-${NGINX_ZLIB_VERSION}" --with-cc-opt="-Wimplicit-fallthrough=0"
+                ./configure --with-http_ssl_module --with-http_v2_module --with-http_auth_request_module --with-threads --add-module="../nginx-http-webrtc-module-${NGINX_WEBRTC_VERSION}" --with-zlib="../zlib-${NGINX_ZLIB_VERSION}" --with-cc-opt="-O2 -Wimplicit-fallthrough=0"
                 make -j"$(nproc)"
                 sudo make install
         else

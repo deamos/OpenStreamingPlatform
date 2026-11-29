@@ -4,7 +4,7 @@ MAINTAINER David Lockwood
 ARG OSP_VERSION="0.9.11"
 
 ARG NGINX_VERSION=1.31.9
-ARG NGINX_WEBRTC_VERSION=0.1.1-alpha
+ARG NGINX_WEBRTC_VERSION=0.1.2-alpha
 ARG NGINX_ZLIB_VERSION=1.3.2
 
 ARG DEFAULT_COREIP="127.0.0.1"
@@ -91,7 +91,7 @@ RUN cd /tmp/nginx-${NGINX_VERSION} && \
   --with-http_v2_module \
   --with-http_auth_request_module \
   --with-threads \
-  --with-cc-opt="-Wimplicit-fallthrough=0" \
+  --with-cc-opt="-O2 -Wimplicit-fallthrough=0" \
   --add-module=../nginx-http-webrtc-module-${NGINX_WEBRTC_VERSION} \
   --add-module=../nginx-sticky-module-ng-master && \
   cd /tmp/nginx-${NGINX_VERSION} && make && make install

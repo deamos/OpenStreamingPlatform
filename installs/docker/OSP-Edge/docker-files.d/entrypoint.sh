@@ -44,6 +44,8 @@ _sanitize_nginx_val() {
   echo "webrtc_stun_server $(_sanitize_nginx_val "${OSP_WEBRTC_STUN_SERVER:-stun:stun.l.google.com:19302}");"
   echo "webrtc_stun_refresh $(_sanitize_nginx_val "${OSP_WEBRTC_STUN_REFRESH:-60s}");"
   echo "webrtc_max_sessions 256;"
+  echo "webrtc_opus_complexity $(_sanitize_nginx_val "${OSP_WEBRTC_OPUS_COMPLEXITY:-5}");"
+  echo "webrtc_opus_bitrate $(_sanitize_nginx_val "${OSP_WEBRTC_OPUS_BITRATE:-96000}");"
 } > /usr/local/nginx/conf/custom/osp-edge-custom-webrtc.conf
 
 
