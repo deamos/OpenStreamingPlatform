@@ -7,7 +7,7 @@ User=www-data
 Group=www-data
 WorkingDirectory=/opt/osp-proxy
 Environment="PATH=/opt/osp-proxy/venv/bin"
-ExecStart=/opt/osp-proxy/venv/bin/gunicorn app:app -k gevent -w 4 --threads 4 --bind 127.0.0.1:6999 --reload
+ExecStart=/opt/osp-proxy/venv/bin/gunicorn app:app -k gevent -w 4 --threads 4 --bind 127.0.0.1:6999
 
 [Install]
 WantedBy=multi-user.target
