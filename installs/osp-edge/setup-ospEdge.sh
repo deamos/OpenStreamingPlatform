@@ -6,7 +6,7 @@ cwd=$PWD
 read -p 'Enter the IP Address of the Primary OSP Node:' ipaddress
 
 NGINX_VERSION="1.31.9"
-NGINX_WEBRTC_VERSION="0.1.3-alpha"
+NGINX_WEBRTC_VERSION="0.1.4-alpha"
 NGINX_ZLIB_VERSION="1.3.2"
 
 # Get Dependancies

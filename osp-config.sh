@@ -15,7 +15,7 @@ OSP_VERSION=$(<version)
 readonly OSP_VERSION
 
 readonly NGINX_BUILD_VERSION="1.31.9"
-readonly NGINX_WEBRTC_VERSION="0.1.3-alpha"
+readonly NGINX_WEBRTC_VERSION="0.1.4-alpha"
 readonly NGINX_ZLIB_VERSION="1.3.2"
 readonly EJABBERD_VERSION="23.04"
 
