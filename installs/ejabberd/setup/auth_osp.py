@@ -11,8 +11,12 @@ ospAPIServer = "127.0.0.1:5010"
 import sys, logging, struct
 import requests
 
+_http_session = requests.Session()
+
 
 def auth(user, host, password):
+    if not user:
+        return False
     payload = {"jid": user, "host": host, "token": password}
 
     global ospAPIServer
@@ -23,10 +27,15 @@ def auth(user, host, password):
     ):
         ospAPIServer = host
 
-    r = requests.post(
-        protocol + "://" + ospAPIServer + "/apiv1/xmpp/auth", data=payload
-    )
-    resp = r.json()
+    try:
+        r = _http_session.post(
+            protocol + "://" + ospAPIServer + "/apiv1/xmpp/auth",
+            data=payload,
+            timeout=5,
+        )
+        resp = r.json()
+    except Exception:
+        return False
     if "results" in resp:
         code = resp["results"]["code"]
         if code == 200:
@@ -40,6 +49,8 @@ def auth(user, host, password):
 
 
 def isUser(user, host):
+    if not user:
+        return False
     payload = {"jid": user, "host": host}
 
     global ospAPIServer
@@ -50,10 +61,15 @@ def isUser(user, host):
     ):
         ospAPIServer = host
 
-    r = requests.post(
-        protocol + "://" + ospAPIServer + "/apiv1/xmpp/isuser", data=payload
-    )
-    resp = r.json()
+    try:
+        r = _http_session.post(
+            protocol + "://" + ospAPIServer + "/apiv1/xmpp/isuser",
+            data=payload,
+            timeout=5,
+        )
+        resp = r.json()
+    except Exception:
+        return False
     if "results" in resp:
         code = resp["results"]["code"]
         if code == 200:

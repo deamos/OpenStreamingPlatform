@@ -5,9 +5,30 @@ var AvatarCache = {};
 var userListActive = false;
 var modDisplayActive = false;
 var awaitingNickChange = false;
+var chatIntentionalDisconnect = false;
+var chatKickedOrBanned = false;
+var chatReconnectTimer = null;
+var chatReconnectAttempts = 0;
+var CHAT_MAX_RECONNECT_ATTEMPTS = 8;
+var _chatTransportIndex = 0;
+var _chatConnectedOnTransport = false;
 
-var occupantCheck;
-var chatDataUpdate;
+var occupantCheck = null;
+var occupantCheckDelay = null;
+var chatDataUpdate = null;
+
+function _getChatTransports() {
+    var list = [];
+    if (typeof window !== 'undefined' && typeof window.WebSocket === 'function') {
+        var wsProto = (window.location.protocol === 'https:') ? 'wss://' : 'ws://';
+        list.push(wsProto + window.location.host + '/ws');
+    }
+    list.push('/http-bind/');
+    if (typeof BOSH_SERVICE === 'string' && BOSH_SERVICE && list.indexOf(BOSH_SERVICE) === -1) {
+        list.push(BOSH_SERVICE);
+    }
+    return list;
+}
 
 const stickerRegex = /\:([A-Za-z0-9_-]+)\:/g;
 
@@ -78,25 +99,103 @@ function openModDisplay() {
 }
 
 function rawInput(data) {
-  console.log('RECV: ' + data);
+  if (debug) console.log('RECV: ' + data);
 }
 
 function rawOutput(data) {
-  console.log('SENT: ' + data);
+  if (debug) console.log('SENT: ' + data);
 }
 
 function log(msg) {
   $('#log').append('<div></div>').append(document.createTextNode(msg));
-  console.log(msg);
+  if (debug) console.log(msg);
 }
 
-function connectChat() {
-    document.getElementById('chat').innerHTML = "";
-    var url = BOSH_SERVICE;
+function _clearChatTimers() {
+    if (occupantCheckDelay) {
+        clearTimeout(occupantCheckDelay);
+        occupantCheckDelay = null;
+    }
+    if (occupantCheck) {
+        clearInterval(occupantCheck);
+        occupantCheck = null;
+    }
+    if (chatDataUpdate) {
+        clearInterval(chatDataUpdate);
+        chatDataUpdate = null;
+    }
+}
+
+function _scheduleChatReconnect() {
+    if (chatIntentionalDisconnect || awaitingNickChange || chatKickedOrBanned) {
+        return;
+    }
+    if (chatReconnectTimer) {
+        return;
+    }
+    if (chatReconnectAttempts >= CHAT_MAX_RECONNECT_ATTEMPTS) {
+        console.warn('XMPP max reconnect attempts reached.');
+        return;
+    }
+    var delayMs = Math.min(30000, 1000 * Math.pow(2, chatReconnectAttempts));
+    chatReconnectAttempts++;
+    console.log('Scheduling XMPP reconnect attempt ' + chatReconnectAttempts + ' in ' + delayMs + 'ms...');
+    chatReconnectTimer = setTimeout(function () {
+        chatReconnectTimer = null;
+        if (!chatIntentionalDisconnect && !awaitingNickChange && !chatKickedOrBanned) {
+            connectChat(true);
+        }
+    }, delayMs);
+}
+
+window.addEventListener('online', function () {
+    if (!chatIntentionalDisconnect && !awaitingNickChange && !chatKickedOrBanned && (!connection || !connection.connected)) {
+        if (chatReconnectTimer) {
+            clearTimeout(chatReconnectTimer);
+            chatReconnectTimer = null;
+        }
+        chatReconnectAttempts = 0;
+        connectChat(true);
+    }
+});
+
+function connectChat(isReconnect) {
+    if (chatReconnectTimer) {
+        clearTimeout(chatReconnectTimer);
+        chatReconnectTimer = null;
+    }
+    _clearChatTimers();
+    chatIntentionalDisconnect = false;
+    chatKickedOrBanned = false;
+
+    if (!isReconnect) {
+        var chatEl = document.getElementById('chat');
+        if (chatEl) chatEl.innerHTML = "";
+    }
+    if (connection && connection.connected) {
+        try {
+            connection.disconnect();
+        } catch (e) {}
+    }
+
+    var transports = _getChatTransports();
+    if (_chatTransportIndex >= transports.length) {
+        _chatTransportIndex = 0;
+    }
+    var url = transports[_chatTransportIndex];
+    _chatConnectedOnTransport = false;
+    console.log('Connecting to XMPP via ' + url);
     connection = new Strophe.Connection(url);
     connection.rawInput = rawInput;
     connection.rawOutput = rawOutput;
-    connection.connect(userUUID + '@' + server, xmppPassword, onConnect);
+
+    var trimmedUUID = (typeof userUUID === 'string') ? userUUID.trim() : '';
+    if (trimmedUUID) {
+        connection.connect(trimmedUUID + '@' + server, xmppPassword, onConnect);
+    } else {
+        // Fallback to SASL ANONYMOUS if guestUUID is missing so we never trip mod_fail2ban
+        connection.connect(server, null, onConnect);
+    }
 }
 
 // Function for Handling XMPP Connection, Joining a Room, and Initializing Intervals
@@ -107,46 +206,84 @@ function onConnect(status) {
     document.getElementById('unavailable').style.display = "none";
     document.getElementById('loader').style.display = "block";
     document.getElementById('chatPanel').style.display = "none";
-    document.getElementById('guestUserName').style.display = "none"
-  } else if (status == Strophe.Status.CONNFAIL) {
-    console.log('Connection to XMPP Server Failed...');
+    document.getElementById('guestUserName').style.display = "none";
+  } else if (status == Strophe.Status.CONNFAIL || status == Strophe.Status.AUTHFAIL) {
+    console.log('Connection to XMPP Server Failed (status=' + status + ')...');
+    _clearChatTimers();
+    if (status == Strophe.Status.CONNFAIL && !_chatConnectedOnTransport) {
+        var transports = _getChatTransports();
+        if (_chatTransportIndex + 1 < transports.length) {
+            _chatTransportIndex++;
+            console.log('XMPP transport failed; immediately falling back to ' + transports[_chatTransportIndex]);
+            connectChat(true);
+            return;
+        }
+    }
     document.getElementById('modDisplay').style.display = 'none';
     document.getElementById('unavailable').style.display = "block";
     document.getElementById('loader').style.display = "none";
     document.getElementById('chatPanel').style.display = "none";
-    document.getElementById('guestUserName').style.display = "none"
-    $('#connect').get(0).value = 'connect';
+    document.getElementById('guestUserName').style.display = "none";
+    var connectBtn = document.getElementById('connect');
+    if (connectBtn) {
+        connectBtn.value = 'connect';
+    }
+    if (status == Strophe.Status.CONNFAIL) {
+        _scheduleChatReconnect();
+    }
   } else if (status == Strophe.Status.DISCONNECTING) {
     console.log('Disconnecting from XMPP Server...');
   } else if (status == Strophe.Status.DISCONNECTED) {
     console.log('Disconnected from XMPP Server...');
-    if (awaitingNickChange === false) {
+    _clearChatTimers();
+    if (awaitingNickChange === false && !chatIntentionalDisconnect) {
+        if (!_chatConnectedOnTransport && !chatKickedOrBanned) {
+            var transports = _getChatTransports();
+            if (_chatTransportIndex + 1 < transports.length) {
+                _chatTransportIndex++;
+                console.log('XMPP transport closed before connect; falling back to ' + transports[_chatTransportIndex]);
+                connectChat(true);
+                return;
+            }
+        }
         document.getElementById('modDisplay').style.display = 'none';
         document.getElementById('chatPanel').style.display = "none";
         document.getElementById('loader').style.display = "none";
         document.getElementById('unavailable').style.display = "block";
-        document.getElementById('guestUserName').style.display = "none"
+        document.getElementById('guestUserName').style.display = "none";
 
         document.getElementById('reasonCode').textContent = "999";
-        document.getElementById('reasonText').textContent = "Disconnected.";
+        document.getElementById('reasonText').textContent = chatKickedOrBanned ? "Disconnected." : "Disconnected. Reconnecting...";
+        _scheduleChatReconnect();
     }
   } else if (status == Strophe.Status.CONNECTED) {
     awaitingNickChange = false;
+    _chatConnectedOnTransport = true;
+    chatReconnectAttempts = 0;
+    if (chatReconnectTimer) {
+        clearTimeout(chatReconnectTimer);
+        chatReconnectTimer = null;
+    }
+    _clearChatTimers();
     console.log('Connected to XMPP Server.');
     fullJID = connection.jid; // full JID
+    // Register client disco identity once per connection
+    if (connection.disco) {
+        connection.disco.addIdentity('client', 'web', 'OSP Webchat', 'en');
+        connection.disco.addFeature(Strophe.NS.PING);
+    }
     // set presence
     connection.send($pres());
     // set handlers
     connection.addHandler(onMessage, null, 'message', null, null, null);
     connection.addHandler(onSubscriptionRequest, null, "presence", "subscribe");
     connection.addHandler(onPresence, null, "presence");
-    connection.disco.addFeature(Strophe.NS.PING);
     connection.ping.addPingHandler(onPing);
 
     enterRoom(ROOMNAME + '@' + ROOM_SERVICE);
     setTimeout(function () {
         scrollChatWindow();
-    }, 3500);
+    }, 1000);
     document.getElementById('loader').style.display = "none";
     document.getElementById('chatPanel').style.display = "flex";
     queryOccupants();
@@ -154,7 +291,8 @@ function onConnect(status) {
     CHATSTATUS['jid'] = fullJID;
     jointime = moment();
     messageDisplayThreshold = moment().subtract(chatHistory, 'days');
-    setTimeout(() => {
+    occupantCheckDelay = setTimeout(() => {
+        occupantCheckDelay = null;
         occupantCheck = setInterval(queryOccupants, 5000);
     }, 3000);
     chatDataUpdate = setInterval(statusCheck, 5000);
@@ -204,11 +342,6 @@ function onSubscriptionRequest(stanza) {
 }
 
 function onPresence(presence) {
-    // disco stuff
-    if (connection.disco) {
-        connection.disco.info(fullJID)
-        connection.disco.addIdentity('client', 'web', 'OSP Webchat', 'en');
-    }
   var presence_type = $(presence).attr('type'); // unavailable, subscribed, etc...
   var from = $(presence).attr('from'); // the jabber_id of the contact
   if (!presence_type) presence_type = "online";
@@ -327,9 +460,8 @@ function room_pres_handler(a, b, c) {
   if (from === ROOMNAME + '@' + ROOM_SERVICE + '/' + username && to === fullJID) {
       console.log("Current User Status Change to: " + presenceType)
       if (presenceType === "unavailable") {
-
-          clearInterval(occupantCheck);
-          clearInterval(chatDataUpdate);
+          chatKickedOrBanned = true;
+          _clearChatTimers();
 
           document.getElementById('modDisplay').style.display = 'none';
           document.getElementById('chatPanel').style.display = "none";
@@ -356,10 +488,10 @@ function room_pres_handler(a, b, c) {
               reasonTextSpan.textContent = "Disconnection";
           }
       } else if (presenceType === "error") {
+          chatKickedOrBanned = true;
           error = $(presenceStatement).find("error");
           errorCode = error[0].attributes.code.value;
-          clearInterval(occupantCheck);
-          clearInterval(chatDataUpdate);
+          _clearChatTimers();
           document.getElementById('modDisplay').style.display = 'none';
           document.getElementById('chatPanel').style.display = "none";
           document.getElementById('loader').style.display = "none";

@@ -102,17 +102,16 @@
 
         var username = username.replace(/ /g,"_");
 
-        // Start Connection on Load
-        $(window).bind('load', function() {
-            var url = BOSH_SERVICE;
-            connection = new Strophe.Connection(url);
-            connection.rawInput = rawInput;
-            connection.rawOutput = rawOutput;
-            connection.connect(userUUID + '@' + server, xmppPassword, onConnect);
+        // Start Connection as soon as DOM is ready
+        $(document).ready(function() {
+            connectChat();
         });
 
         // Disconnect XMPP on Page Unload
         $(window).bind('beforeunload', function(){
+              if (typeof chatIntentionalDisconnect !== 'undefined') {
+                  chatIntentionalDisconnect = true;
+              }
               // Terminate Video Player to Speed up Page Load
               if (typeof player.stop === 'function') {
                   player.stop();
@@ -121,7 +120,9 @@
                   player.reset();
               }
               // Leave Room First
-              exitRoom(ROOMNAME + '@' + ROOM_SERVICE);
+              if (connection !== null) {
+                  exitRoom(ROOMNAME + '@' + ROOM_SERVICE);
+              }
               // Execute XMPP Disconnection Process
               //connection.options.sync = true; // Switch to using synchronous requests since this is typically called onUnload.
               connection.flush();

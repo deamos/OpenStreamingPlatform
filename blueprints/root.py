@@ -491,23 +491,18 @@ def render_staticPage(static_page):
     flash("Invalid Page URL", "error")
     return redirect(url_for("root.main_page"))
 
-@root_bp.route("/xmpp", methods=["GET","POST","DELETE"])
+_xmpp_proxy_session = requests.Session()
+
+
+@root_bp.route("/xmpp", methods=["GET", "POST", "DELETE"])
 def xmpp_proxy():
-    sysSettings = cachedDbCalls.getSystemSettings()
-    xmppConnector = "http://" + ejabberdServer +  ":5280/bosh"
-    if request.method=="GET":
-        resp = requests.get(xmppConnector)
-        excluded_headers = ["content-encoding", "content-length", "transfer-encoding", "connection"]
-        headers = [(name, value) for (name, value) in  resp.raw.headers.items() if name.lower() not in excluded_headers]
-        response = Response(resp.content, resp.status_code, headers)
-        return response
-    elif request.method=="POST":
-        resp = requests.post(xmppConnector, data=request.get_data())
-        excluded_headers = ["content-encoding", "content-length", "transfer-encoding", "connection"]
-        headers = [(name, value) for (name, value) in resp.raw.headers.items() if name.lower() not in excluded_headers]
-        response = Response(resp.content, resp.status_code, headers)
-        return response
-    elif request.method=="DELETE":
-        resp = requests.delete(xmppConnector).content
-        response = Response(resp.content, resp.status_code, headers)
-        return response
+    xmppConnector = "http://" + ejabberdServer + ":5280/bosh"
+    excluded_headers = {"content-encoding", "content-length", "transfer-encoding", "connection"}
+    if request.method == "GET":
+        resp = _xmpp_proxy_session.get(xmppConnector, timeout=65)
+    elif request.method == "POST":
+        resp = _xmpp_proxy_session.post(xmppConnector, data=request.get_data(), timeout=65)
+    else:
+        resp = _xmpp_proxy_session.delete(xmppConnector, timeout=65)
+    headers = [(name, value) for (name, value) in resp.raw.headers.items() if name.lower() not in excluded_headers]
+    return Response(resp.content, resp.status_code, headers)

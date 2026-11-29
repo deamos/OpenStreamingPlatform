@@ -63,6 +63,41 @@ location /flv {
 EOF
 fi
 
+# Proxy XMPP WebSocket (/ws) and BOSH (/http-bind/) directly to ejabberd, bypassing Flask/Gunicorn
+if [ -n "${OSP_EJABBERD_RPCHOST:-}" ]; then
+  cat > /usr/local/nginx/conf/locations/ejabberd.conf <<EOF
+location /ws {
+    proxy_pass http://${OSP_EJABBERD_RPCHOST}:5280/ws;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade \$http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host \$host;
+    proxy_set_header X-Real-IP \$remote_addr;
+    proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto \$scheme;
+    proxy_redirect off;
+    proxy_buffering off;
+    proxy_read_timeout 3600s;
+    proxy_send_timeout 3600s;
+    tcp_nodelay on;
+}
+
+location /http-bind/ {
+    proxy_pass http://${OSP_EJABBERD_RPCHOST}:5280/bosh;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host \$host;
+    proxy_set_header X-Forwarded-For \$remote_addr;
+    proxy_redirect off;
+    proxy_buffering off;
+    proxy_read_timeout 65s;
+    proxy_send_timeout 65s;
+    keepalive_timeout 65s;
+    tcp_nodelay on;
+}
+EOF
+fi
+
 echo 'Setting up Directories'
 mkdir -p /var/www && \
   mkdir -p /var/www/live && \

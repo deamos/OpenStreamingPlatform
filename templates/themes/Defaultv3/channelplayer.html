@@ -231,16 +231,15 @@
             }
         });
 
-        // Start Connection on Load
-        $(window).bind('load', function() {
-            var url = BOSH_SERVICE;
-            connection = new Strophe.Connection(url);
-            connection.rawInput = rawInput;
-            connection.rawOutput = rawOutput;
-            connection.connect(userUUID + '@' + server, xmppPassword, onConnect);
+        // Start Connection as soon as DOM is ready (don't wait for images/posters)
+        $(document).ready(function() {
+            connectChat();
         });
         // Page Leaving Process
         $(window).bind('beforeunload', function(){
+              if (typeof chatIntentionalDisconnect !== 'undefined') {
+                  chatIntentionalDisconnect = true;
+              }
               // Leave Room First
               if (connection !== null) {
                   exitRoom(ROOMNAME + '@' + ROOM_SERVICE);
